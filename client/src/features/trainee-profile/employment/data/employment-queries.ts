@@ -1,7 +1,18 @@
 import { EmploymentHistory } from '../models/employment-history';
-import { employmentHistoryKeys } from './keys';
-import { getEmploymentHistory } from '../api/api';
+import { employmentHistoryKeys, githubContributionsKeys } from './keys';
+import { getEmploymentHistory, getGitHubContributions } from '../api/api';
 import { useQuery } from '@tanstack/react-query';
+
+// The GitHub contribution calendar of a trainee.
+export const useGetGitHubContributions = (traineeId: string, githubHandle: string | null | undefined) => {
+  return useQuery({
+    queryKey: githubContributionsKeys.detail(traineeId, githubHandle),
+    queryFn: () => getGitHubContributions(traineeId),
+    enabled: !!traineeId && !!githubHandle,
+    // The server already asked GitHub, so asking again gives the same answer.
+    retry: false,
+  });
+};
 
 /**
  * Hook to get employments of a trainee.

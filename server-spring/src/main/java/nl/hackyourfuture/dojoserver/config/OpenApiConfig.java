@@ -28,7 +28,8 @@ public class OpenApiConfig {
     // The groups of the docs sidebar, in order. Every @Tag belongs in one; the rest end up under "Other".
     private static final List<TagGroup> TAG_GROUPS = List.of(
             new TagGroup("Trainees",
-                    List.of("Trainee profiles", "Trainee assessments", "Trainee employment", "Trainee interactions")),
+                    List.of("Trainee profiles", "Trainee assessments", "Trainee employment",
+                            "Trainee GitHub activity", "Trainee interactions")),
             new TagGroup("Volunteers",
                     List.of("Volunteer profiles", "Volunteer assignments", "Volunteer interactions")),
             new TagGroup("Mentorships", List.of("Mentorships", "Mentorship check-ins")),
