@@ -5,7 +5,7 @@ import AddIcon from '@mui/icons-material/Add';
 import { AddTraineeDialog } from '../trainee-profile/create/AddTraineeDialog';
 import { ExportCsvButton } from '../../components/ExportCsvButton';
 import { Loader } from '../../components/Loader';
-import { MapViewToggle } from './map/MapViewToggle';
+import { MapViewToggle } from '../../components/map/MapViewToggle';
 import { SuccessMessageSnackbar } from '../../components/SuccessMessageSnackbar';
 import { TraineeFilterBar } from './components/TraineeFilterBar';
 import { TraineeFilters } from './models/trainee-summary';

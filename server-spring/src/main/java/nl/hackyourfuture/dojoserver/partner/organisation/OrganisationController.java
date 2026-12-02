@@ -95,7 +95,7 @@ public class OrganisationController {
             @Parameter(description = "Number of organisations per page", example = "25")
             @RequestParam(defaultValue = "25")
             @Min(1)
-            @Max(100)
+            @Max(5000)
             int size) {
         return organisationService.getOrganisations(q, status, responsibleId, partnership, province, direction,
                 page, size);
