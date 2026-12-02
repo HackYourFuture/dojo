@@ -83,8 +83,9 @@ helpers and the `DojoException` family, and `shared/model/` the enums several fe
 
 - Every error body is `DojoError(String error)`.
 - Throw a `DojoException` subclass: `DojoBadRequestException` 400, `DojoUnauthorizedException` 401,
-  `DojoForbiddenException` 403, `DojoNotFoundException` 404, `DojoConflictException` 409. For a new
-  case add a subclass, not a handler.
+  `DojoForbiddenException` 403, `DojoNotFoundException` 404, `DojoConflictException` 409,
+  `DojoBadGatewayException` 502 when a service Dojo calls fails. For a new case add a subclass, not a
+  handler.
 - Domain messages reach the caller in every environment, so identify records by id, never by email
   or name. Framework and SQL messages are appended only on the dev profile.
 

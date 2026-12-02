@@ -2,6 +2,7 @@ import { FieldRow, ProfileSection } from '../../../components/profile/ProfileSec
 import { jobPathOptions, yesNoOptions } from '../utils/selectOptions';
 
 import { EmploymentHistoryGroup } from './components/EmploymentHistoryGroup';
+import { GitHubContributions } from './components/GitHubContributions';
 import { ProfileDateField } from '../../../components/profile/ProfileDateField';
 import { ProfileSelect } from '../../../components/profile/ProfileSelect';
 import { Stack } from '@mui/material';
@@ -51,6 +52,8 @@ export const EmploymentInfo = () => {
           />
         </FieldRow>
       </ProfileSection>
+
+      <GitHubContributions />
 
       <EmploymentHistoryGroup />
     </Stack>

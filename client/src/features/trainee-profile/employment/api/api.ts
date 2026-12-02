@@ -1,8 +1,13 @@
 import { mapDomainToEmploymentHistoryRequest, mapEmploymentHistoryToDomain } from './mapper';
 
 import { EmploymentHistory } from '../models/employment-history';
-import { EmploymentHistoryResponse } from './types';
+import { EmploymentHistoryResponse, GitHubContributionsResponse } from './types';
 import axios from 'axios';
+
+export const getGitHubContributions = async (traineeId: string) => {
+  const { data } = await axios.get<GitHubContributionsResponse>(`/api/trainees/${traineeId}/github-contributions`);
+  return data;
+};
 
 export const getEmploymentHistory = async (traineeId: string) => {
   const { data } = await axios.get<EmploymentHistoryResponse[]>(`/api/trainees/${traineeId}/employment-history`);
