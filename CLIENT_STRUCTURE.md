@@ -95,6 +95,17 @@ components/profile/
 └── DeleteProfileDialog.tsx   # Asks to type the profile's name before deleting it
 ```
 
+`components/map/` holds the map views of the trainees and organisations pages. Import `ClusterMap` only from a
+component the page loads lazily, so Leaflet and MapLibre stay out of the main bundle:
+
+```
+components/map/
+├── MapViewToggle.tsx   # The list or map switch, kept in the URL as view=map
+├── ClusterMap.tsx      # The Netherlands on a map (Leaflet), with the given markers grouped when close
+├── BaseMapLayer.tsx    # The map under the markers: OpenFreeMap's vector tiles, drawn by MapLibre
+└── mapStyle.ts         # The map's style: borders, provinces, motorways only, bold cities, Dutch names
+```
+
 ### `/src/data`
 
 Global data management:
@@ -118,7 +129,7 @@ features/
 ├── interactions/            # Interactions tab of the trainee, organisation and volunteer profiles, with the check-ins of their mentorships
 ├── login/                   # Login feature
 ├── mentorships/             # Mentorships list with its filters, the dialog to add one, the mentorship profile with its check-ins, and the mentorships on the volunteer and trainee profiles
-├── organisations/           # Organisations list, the dialog to add one, and the organisation profile
+├── organisations/           # Organisations list and map, the dialog to add one, and the organisation profile
 ├── profile-picture/         # Picture of the trainee, organisation and volunteer profiles
 ├── search/                  # Search feature
 ├── trainee-profile/         # Trainee profile feature (see detailed structure below)
@@ -214,11 +225,8 @@ trainees/
 ├── data/                         # React Query keys and hooks
 │   ├── keys.ts
 │   └── trainees-queries.ts
-├── map/                          # Everything for the map view, loaded only when it is opened
-│   ├── MapViewToggle.tsx         # The list or map switch, kept in the URL as view=map
-│   ├── TraineeMap.tsx            # Every matching trainee on a map (Leaflet), grouped when close; loaded lazily
-│   ├── BaseMapLayer.tsx          # The map under the markers: OpenFreeMap's vector tiles, drawn by MapLibre
-│   ├── mapStyle.ts               # The map's style: borders, provinces, motorways only, bold cities, Dutch names
+├── map/                          # The map view, loaded only when it is opened; its shared parts are in components/map/
+│   ├── TraineeMap.tsx            # Every matching trainee on a ClusterMap; loaded lazily
 │   ├── TraineeMarker.tsx         # A trainee's picture on the map, with a popup linking to the profile
 │   ├── person.svg                # The picture of a trainee without one
 │   └── useGetAllTrainees.ts      # Every matching trainee in one request, for the map

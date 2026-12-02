@@ -24,7 +24,7 @@ const TraineeMarker = ({ trainee, city }: TraineeMarkerProps) => (
       iconSize: [32, 32],
       popupAnchor: [0, -16],
       tooltipAnchor: [0, 16],
-      className: 'trainee-marker',
+      className: 'map-marker round',
     })}
     alt={trainee.displayName}
   >

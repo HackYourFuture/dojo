@@ -12,9 +12,9 @@ import axios from 'axios';
 import { downloadFile } from '../../../data/http/downloadFile';
 
 // Sorted by name, from A to Z. A filter with several values goes as partnership=A&partnership=B.
-export const getOrganisationSummaries = async (page: number, filters: OrganisationFilters) => {
+export const getOrganisationSummaries = async (page: number, filters: OrganisationFilters, size = PAGE_SIZE) => {
   const { data } = await axios.get<PagedModel<OrganisationSummaryResponse>>('/api/organisations', {
-    params: { page, size: PAGE_SIZE, ...filters, q: filters.q || undefined },
+    params: { page, size, ...filters, q: filters.q || undefined },
     paramsSerializer: { indexes: null },
   });
   return mapPageToDomain(data, mapOrganisationSummaryToDomain);

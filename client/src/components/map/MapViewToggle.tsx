@@ -2,14 +2,14 @@ import { ToggleButton, ToggleButtonGroup } from '@mui/material';
 
 import MapIcon from '@mui/icons-material/Map';
 import ViewListIcon from '@mui/icons-material/ViewList';
-import { setParam } from '../../../data/listFilters';
+import { setParam } from '../../data/listFilters';
 import { useSearchParams } from 'react-router';
 
 interface MapViewToggleProps {
   isMap: boolean;
 }
 
-/** Switches the trainees page between the list and the map, kept in the URL so Back from a profile returns to it. */
+/** Switches a page between its list and its map, kept in the URL as view=map so Back from a profile returns to it. */
 export const MapViewToggle = ({ isMap }: MapViewToggleProps) => {
   const [, setSearchParams] = useSearchParams();
 
