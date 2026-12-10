@@ -39,6 +39,7 @@ export interface Volunteer extends Omit<VolunteerSummary, 'activeMentorshipCount
   lastName: string;
   gender: Gender | null;
   pronouns: string | null;
+  isRemote: boolean;
   phone: string | null;
   notes: string | null;
 }
@@ -50,6 +51,7 @@ export const EDITABLE_VOLUNTEER_FIELDS = [
   'status',
   'gender',
   'pronouns',
+  'isRemote',
   'volunteerTypes',
   'expertise',
   'rolePreferences',
@@ -72,7 +74,9 @@ export interface NewVolunteer {
   firstName: string;
   lastName: string;
   gender: Gender | null;
+  isRemote: boolean;
   email: string;
+  phone: string;
   volunteerTypes: VolunteerType[];
   expertise: VolunteerExpertise[];
   rolePreferences: VolunteerAssignmentType[];

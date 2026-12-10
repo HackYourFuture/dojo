@@ -95,6 +95,7 @@ public class VolunteerService {
                 .lastName(request.lastName())
                 .gender(request.gender())
                 .pronouns(request.pronouns())
+                .isRemote(request.isRemote())
                 .companyName(request.companyName())
                 .jobRole(request.jobRole())
                 .email(request.email())
@@ -138,6 +139,7 @@ public class VolunteerService {
         volunteer.setLastName(merged.lastName());
         volunteer.setGender(merged.gender());
         volunteer.setPronouns(merged.pronouns());
+        volunteer.setRemote(merged.isRemote());
         volunteer.setCompanyName(merged.companyName());
         volunteer.setJobRole(merged.jobRole());
         volunteer.setEmail(newEmail);

@@ -80,6 +80,13 @@ public record VolunteerResponse(
         String pronouns,
 
         @Schema(
+                description = "Whether the volunteer lives outside the Netherlands",
+                example = "false",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
+        boolean isRemote,
+
+        @Schema(
                 description = "The company the volunteer works for",
                 example = "Acme B.V.",
                 requiredMode = Schema.RequiredMode.REQUIRED,
@@ -181,6 +188,7 @@ public record VolunteerResponse(
                 volunteer.getLastName(),
                 volunteer.getGender(),
                 volunteer.getPronouns(),
+                volunteer.isRemote(),
                 volunteer.getCompanyName(),
                 volunteer.getJobRole(),
                 volunteer.getEmail(),

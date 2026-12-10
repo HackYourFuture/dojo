@@ -86,8 +86,8 @@ class VolunteerEndpointTest {
 
         MvcTestResult result = post("""
                 {"firstName": "  Jane ", "lastName": " Roe ", "gender": "NON_BINARY", "pronouns": " They/them ",
-                 "companyName": " Acme B.V. ", "jobRole": " Developer ", "email": " %s ", "phone": " +31612345678 ",
-                 "githubHandle": " janeroe ", "slackId": " U068AQ9G99F ",
+                 "isRemote": true, "companyName": " Acme B.V. ", "jobRole": " Developer ", "email": " %s ",
+                 "phone": " +31612345678 ", "githubHandle": " janeroe ", "slackId": " U068AQ9G99F ",
                  "linkedinUrl": " https://linkedin.com/in/jane-roe ", "status": "ACTIVE", "notes": " Mentors. "}
                 """.formatted(email));
 
@@ -98,6 +98,7 @@ class VolunteerEndpointTest {
             assertThat(created.lastName()).isEqualTo("Roe");
             assertThat(created.gender()).isEqualTo(Gender.NON_BINARY);
             assertThat(created.pronouns()).isEqualTo("They/them");
+            assertThat(created.isRemote()).isTrue();
             assertThat(created.companyName()).isEqualTo("Acme B.V.");
             assertThat(created.jobRole()).isEqualTo("Developer");
             assertThat(created.email()).isEqualTo(email.toLowerCase(Locale.ROOT));
@@ -206,6 +207,7 @@ class VolunteerEndpointTest {
         Volunteer volunteer = volunteer("Jane", "Roe");
         volunteer.setGender(Gender.MAN);
         volunteer.setPronouns("They/them");
+        volunteer.setRemote(true);
         volunteer.setCompanyName("Acme");
         volunteer.setJobRole("Senior Developer");
         volunteer.setPhone("+31612345678");
@@ -216,15 +218,18 @@ class VolunteerEndpointTest {
         volunteerRepository.save(volunteer);
 
         MvcTestResult result = patch(volunteer.getId(), """
-                {"status": "PAUSED", "companyName": null, "gender": "WOMAN", "notes": "Mentors on Tuesdays."}
+                {"status": "PAUSED", "companyName": null, "gender": "WOMAN", "isRemote": null,
+                 "notes": "Mentors on Tuesdays."}
                 """);
 
         assertThat(result).hasStatusOk();
         assertThat(result).bodyJson().convertTo(VolunteerResponse.class).satisfies(updated -> {
-            // The four keys that were sent.
+            // The five keys that were sent.
             assertThat(updated.status()).isEqualTo(VolunteerStatus.PAUSED);
             assertThat(updated.companyName()).isNull();
             assertThat(updated.gender()).isEqualTo(Gender.WOMAN);
+            // A null flag goes back to its default.
+            assertThat(updated.isRemote()).isFalse();
             assertThat(updated.notes()).isEqualTo("Mentors on Tuesdays.");
             // Everything else keeps its value.
             assertThat(updated.firstName()).isEqualTo("Jane");

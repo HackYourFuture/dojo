@@ -178,7 +178,7 @@ class VolunteerListTest {
 
         String[] lines = csv(result).split("\r\n");
         assertThat(lines).hasSize(4);
-        assertThat(lines[0]).isEqualTo("\uFEFFFirst name,Last name,Gender,Pronouns,Company,Job role,Email,Phone,"
+        assertThat(lines[0]).isEqualTo("\uFEFFFirst name,Last name,Gender,Pronouns,Remote,Company,Job role,Email,Phone,"
                 + "Slack ID,GitHub handle,LinkedIn URL,Status,Volunteer types,Expertise,Role preferences,"
                 + "Active mentorships,Notes");
         assertThat(lines[1]).startsWith("Annabel,").contains(",Active,Tech,Backend,Teaching,1,");
