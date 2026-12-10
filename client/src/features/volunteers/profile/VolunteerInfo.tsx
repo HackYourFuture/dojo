@@ -10,7 +10,9 @@ import { ProfileMultiSelect } from '../../../components/profile/ProfileMultiSele
 import { ProfileNotes } from '../../../components/profile/ProfileNotes';
 import { ProfileSelect } from '../../../components/profile/ProfileSelect';
 import { ProfileTextField } from '../../../components/profile/ProfileTextField';
-import { Box, Stack } from '@mui/material';
+import { ProfileValue } from '../../../components/profile/ProfileValue';
+import { PROFILE_FIELD_WIDTH } from '../../../components/profile/fieldStyles';
+import { Box, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
 import { Volunteer } from '../Volunteer';
 import { VolunteerAssignments } from '../assignments/VolunteerAssignments';
 import { createFieldChangeHandlers } from '../../../components/profile/fieldChangeHandlers';
@@ -85,6 +87,29 @@ const VolunteerInfo = ({ volunteer, setVolunteer, isEditing }: VolunteerInfoProp
             isEditing={isEditing}
             onChange={handleValueChange}
           />
+          {isEditing ? (
+            <FormControlLabel
+              label={
+                <>
+                  Remote{' '}
+                  <Typography component="span" variant="caption" sx={{ color: 'text.secondary' }}>
+                    (outside NL)
+                  </Typography>
+                </>
+              }
+              control={
+                <Checkbox
+                  name="isRemote"
+                  checked={volunteer.isRemote}
+                  onChange={(event) => handleValueChange('isRemote', event.target.checked)}
+                />
+              }
+              // As wide as a field, on the line of the inputs beside it.
+              sx={{ width: PROFILE_FIELD_WIDTH, height: 40, alignSelf: 'flex-end' }}
+            />
+          ) : (
+            <ProfileValue label="Remote (outside NL)" value={volunteer.isRemote ? 'Yes' : 'No'} />
+          )}
         </FieldRow>
       </ProfileSection>
 

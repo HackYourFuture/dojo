@@ -36,6 +36,7 @@ export const mapVolunteerToDomain = (volunteer: VolunteerResponse): Volunteer =>
     lastName: volunteer.lastName,
     gender: volunteer.gender,
     pronouns: volunteer.pronouns,
+    isRemote: volunteer.isRemote,
     phone: volunteer.phone,
     notes: volunteer.notes,
   };
@@ -46,15 +47,17 @@ export const mapDomainToUpdateVolunteerRequest = (changes: VolunteerChanges): Up
 };
 
 export const mapDomainToCreateVolunteerRequest = (newVolunteer: NewVolunteer): CreateVolunteerRequest => {
-  return {
+  return blankFieldsToNull<CreateVolunteerRequest>({
     firstName: newVolunteer.firstName,
     lastName: newVolunteer.lastName,
     gender: newVolunteer.gender,
+    isRemote: newVolunteer.isRemote,
     email: newVolunteer.email,
+    phone: newVolunteer.phone,
     volunteerTypes: newVolunteer.volunteerTypes,
     expertise: newVolunteer.expertise,
     rolePreferences: newVolunteer.rolePreferences,
     // A new volunteer starts as active.
     status: VolunteerStatus.Active,
-  };
+  });
 };

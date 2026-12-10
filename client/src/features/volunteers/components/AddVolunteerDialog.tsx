@@ -1,4 +1,12 @@
-import { Autocomplete, SelectChangeEvent, Stack, TextField } from '@mui/material';
+import {
+  Autocomplete,
+  Checkbox,
+  FormControlLabel,
+  SelectChangeEvent,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
 import { ChangeEvent, useState } from 'react';
 import { Gender, genderOptions } from '../../../data/types/Person';
 import { VolunteerAssignmentType, volunteerAssignmentTypeLabels } from '../VolunteerAssignmentType';
@@ -23,7 +31,9 @@ const INITIAL_STATE: NewVolunteer = {
   firstName: '',
   lastName: '',
   gender: null,
+  isRemote: false,
   email: '',
+  phone: '',
   volunteerTypes: [],
   expertise: [],
   rolePreferences: [],
@@ -155,6 +165,39 @@ export const AddVolunteerDialog = ({ isOpen, handleClose }: AddVolunteerDialogPr
           helperText={errors.email}
           slotProps={{ htmlInput: { maxLength: 100 } }}
           sx={{ flex: 1 }}
+        />
+      </Stack>
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
+        <TextField
+          disabled={isPending}
+          id="phone"
+          name="phone"
+          label="Phone"
+          type="tel"
+          placeholder="+31612345678"
+          value={formState.phone}
+          onChange={handleTextChange}
+          slotProps={{ htmlInput: { maxLength: 30 } }}
+          // As wide as the gender dropdown above it.
+          sx={{ width: '25ch' }}
+        />
+        <FormControlLabel
+          label={
+            <>
+              Remote{' '}
+              <Typography component="span" variant="caption" sx={{ color: 'text.secondary' }}>
+                (outside NL)
+              </Typography>
+            </>
+          }
+          disabled={isPending}
+          control={
+            <Checkbox
+              id="isRemote"
+              checked={formState.isRemote}
+              onChange={(event) => setFormState((prevState) => ({ ...prevState, isRemote: event.target.checked }))}
+            />
+          }
         />
       </Stack>
       <Autocomplete

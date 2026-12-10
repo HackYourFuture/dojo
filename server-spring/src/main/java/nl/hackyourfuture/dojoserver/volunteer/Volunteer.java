@@ -49,6 +49,7 @@ public class Volunteer implements PictureOwner {
     private Gender gender;
 
     private String pronouns;
+    private boolean isRemote;
     private String companyName;
     private String jobRole;
     private String email;

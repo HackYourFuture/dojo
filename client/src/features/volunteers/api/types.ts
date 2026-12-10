@@ -30,6 +30,7 @@ export interface VolunteerResponse extends Omit<VolunteerSummaryResponse, 'activ
   lastName: string;
   gender: Gender | null;
   pronouns: string | null;
+  isRemote: boolean;
   phone: string | null;
   notes: string | null;
 }
@@ -41,5 +42,14 @@ export type UpdateVolunteerRequest = {
 
 export type CreateVolunteerRequest = Pick<
   VolunteerResponse,
-  'firstName' | 'lastName' | 'gender' | 'email' | 'status' | 'volunteerTypes' | 'expertise' | 'rolePreferences'
+  | 'firstName'
+  | 'lastName'
+  | 'gender'
+  | 'isRemote'
+  | 'email'
+  | 'phone'
+  | 'status'
+  | 'volunteerTypes'
+  | 'expertise'
+  | 'rolePreferences'
 >;

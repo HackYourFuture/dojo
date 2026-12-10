@@ -77,6 +77,7 @@ def generate_volunteer(trainee_ids: list[str]) -> GeneratedVolunteer:
         "lastName": last_name,
         "gender": gender,
         "pronouns": PRONOUNS[gender],
+        "isRemote": chance(0.1),
         "companyName": fake.company() if chance(0.8) else None,
         "jobRole": fake.random_element(JOB_ROLES) if chance(0.9) else None,
         "email": example_email(first_name, last_name),
