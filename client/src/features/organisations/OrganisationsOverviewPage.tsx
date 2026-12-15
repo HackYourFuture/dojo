@@ -10,7 +10,7 @@ import { OrganisationFilterBar } from './components/OrganisationFilterBar';
 import { OrganisationFilters } from './Organisation';
 import { OrganisationList } from './components/OrganisationList';
 import { SuccessMessageSnackbar } from '../../components/SuccessMessageSnackbar';
-import { exportOrganisations } from './api/api';
+import { exportContactPersons, exportOrganisations } from './api/api';
 import { useDebounce } from '../../hooks/useDebounce';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { useSearchParams } from 'react-router';
@@ -42,7 +42,12 @@ const OrganisationsOverviewPage = () => {
           <Typography variant="h4">Organisations</Typography>
           <Stack direction="row" sx={{ alignItems: 'center', gap: 2 }}>
             <MapViewToggle isMap={isMap} />
-            <ExportCsvButton exportCsv={() => exportOrganisations({ ...filters, q })} />
+            <ExportCsvButton
+              exports={[
+                { label: 'Organisations', download: () => exportOrganisations({ ...filters, q }) },
+                { label: 'Contacts', download: () => exportContactPersons({ ...filters, q }) },
+              ]}
+            />
             <Button variant="contained" startIcon={<AddIcon />} onClick={() => setIsAddDialogOpen(true)}>
               Add Organisation
             </Button>

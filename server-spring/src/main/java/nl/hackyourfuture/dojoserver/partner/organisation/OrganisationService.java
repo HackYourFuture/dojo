@@ -9,7 +9,11 @@ import nl.hackyourfuture.dojoserver.admin.user.UserRepository;
 import nl.hackyourfuture.dojoserver.authentication.AuthenticatedUser;
 import nl.hackyourfuture.dojoserver.filestorage.StoredFile;
 import nl.hackyourfuture.dojoserver.geo.GeoService;
+import nl.hackyourfuture.dojoserver.partner.contactperson.ContactPersonService;
+import nl.hackyourfuture.dojoserver.partner.contactperson.dto.ContactPersonResponse;
+import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationContactCsv;
 import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationCsv;
+import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationFilter;
 import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationPictureResponse;
 import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationRequest;
 import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationResponse;
@@ -45,6 +49,7 @@ import java.util.stream.Collectors;
 public class OrganisationService {
     private final OrganisationRepository organisationRepository;
     private final UserRepository userRepository;
+    private final ContactPersonService contactPersonService;
     private final JsonMergePatch jsonMergePatch;
     private final Validator validator;
     private final PictureService pictureService;
@@ -52,25 +57,26 @@ public class OrganisationService {
     private final GeoService geoService;
 
     @Transactional(readOnly = true)
-    public Page<OrganisationSummaryResponse> getOrganisations(String query, List<OrganisationStatus> statuses,
-            List<String> responsibleIds, List<PartnershipType> partnershipTypes, List<String> provinces,
-            Sort.Direction direction, int page, int size) {
-        Specification<Organisation> spec = filter(query, statuses, responsibleIds, partnershipTypes, provinces);
-        PageRequest pageRequest = PageRequest.of(page, size, sort(direction));
-        Page<Organisation> organisations = organisationRepository.findAll(spec, pageRequest);
+    public Page<OrganisationSummaryResponse> getOrganisations(OrganisationFilter filter, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size, sort(filter.direction()));
+        Page<Organisation> organisations = organisationRepository.findAll(specification(filter), pageRequest);
         Map<String, User> users = usersMap();
         return organisations.map(organisation -> OrganisationSummaryResponse.from(organisation, users));
     }
 
     // Every organisation the filters match as CSV, in the list's order. Built here, where the lazy city can be read.
     @Transactional(readOnly = true)
-    public String exportOrganisations(String query, List<OrganisationStatus> statuses, List<String> responsibleIds,
-            List<PartnershipType> partnershipTypes, List<String> provinces, Sort.Direction direction) {
-        Specification<Organisation> spec = filter(query, statuses, responsibleIds, partnershipTypes, provinces);
-        Pageable unpagedRequest = Pageable.unpaged(sort(direction));
-        List<Organisation> organisations =
-                organisationRepository.findAll(spec, unpagedRequest).getContent();
-        return OrganisationCsv.of(organisations, usersMap());
+    public String exportOrganisations(OrganisationFilter filter) {
+        return OrganisationCsv.of(findMatching(filter), usersMap());
+    }
+
+    // Every contact person of the organisations the filters match as CSV, one row each, in the list's order.
+    @Transactional(readOnly = true)
+    public String exportContactPersons(OrganisationFilter filter) {
+        List<Organisation> organisations = findMatching(filter);
+        Map<String, List<ContactPersonResponse>> contactPersons = contactPersonService.getContactPersonsByOrganisation(
+                organisations.stream().map(Organisation::getId).toList());
+        return OrganisationContactCsv.of(organisations, contactPersons);
     }
 
     @Transactional(readOnly = true)
@@ -180,31 +186,37 @@ public class OrganisationService {
         }
     }
 
+    // Every organisation the filters match, in the list's order.
+    private List<Organisation> findMatching(OrganisationFilter filter) {
+        return organisationRepository.findAll(specification(filter), Pageable.unpaged(sort(filter.direction())))
+                .getContent();
+    }
+
     // The list's filters, each only when given; an organisation must match every one of them.
-    private Specification<Organisation> filter(String query, List<OrganisationStatus> statuses,
-            List<String> responsibleIds, List<PartnershipType> partnershipTypes, List<String> provinces) {
-        List<PredicateSpecification<Organisation>> filters = new ArrayList<>();
+    private Specification<Organisation> specification(OrganisationFilter filter) {
+        List<PredicateSpecification<Organisation>> predicates = new ArrayList<>();
+        String query = filter.q();
         if (query != null && !query.isBlank()) {
             // The search's close spellings can't be queried, so the matching ids come from Java.
             List<String> ids = organisationRepository.findAll().stream()
                     .filter(organisation -> SearchService.matches(organisation, query))
                     .map(Organisation::getId)
                     .toList();
-            filters.add(OrganisationSpecifications.idIn(ids));
+            predicates.add(OrganisationSpecifications.idIn(ids));
         }
-        if (!CollectionUtils.isEmpty(statuses)) {
-            filters.add(OrganisationSpecifications.statusIn(statuses));
+        if (!CollectionUtils.isEmpty(filter.status())) {
+            predicates.add(OrganisationSpecifications.statusIn(filter.status()));
         }
-        if (!CollectionUtils.isEmpty(responsibleIds)) {
-            filters.add(OrganisationSpecifications.responsibleIdIn(responsibleIds));
+        if (!CollectionUtils.isEmpty(filter.responsibleId())) {
+            predicates.add(OrganisationSpecifications.responsibleIdIn(filter.responsibleId()));
         }
-        if (!CollectionUtils.isEmpty(partnershipTypes)) {
-            filters.add(OrganisationSpecifications.partnershipTypeIn(partnershipTypes));
+        if (!CollectionUtils.isEmpty(filter.partnership())) {
+            predicates.add(OrganisationSpecifications.partnershipTypeIn(filter.partnership()));
         }
-        if (!CollectionUtils.isEmpty(provinces)) {
-            filters.add(OrganisationSpecifications.provinceIn(provinces));
+        if (!CollectionUtils.isEmpty(filter.province())) {
+            predicates.add(OrganisationSpecifications.provinceIn(filter.province()));
         }
-        return Specification.where(PredicateSpecification.allOf(filters));
+        return Specification.where(PredicateSpecification.allOf(predicates));
     }
 
     private static Sort sort(Sort.Direction direction) {

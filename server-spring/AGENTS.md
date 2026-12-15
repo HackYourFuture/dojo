@@ -128,9 +128,11 @@ helpers and the `DojoException` family, and `shared/model/` the enums several fe
   clears it. The controller takes `@RequestBody ObjectNode`, and `JsonMergePatch.apply` overlays it
   on `TraineeRequest.from(trainee)` and validates the merged record, so one request record serves
   POST and PATCH. `Optional<T>` and `JsonNullable<T>` were tried and rejected.
-- **Paged lists** (`trainee/profile/`): explicit `page`, `size` and `direction` parameters, not
-  `Pageable`. The sort must end in a unique column (`id`), or rows repeat across pages. Data from
-  another feature costs one query for the ids on the page, never one per row.
+- **Paged lists** (`trainee/profile/`): the filters and `direction` bind from the query string to one
+  record (`TraineeFilter`, `@Valid @ParameterObject`), shared by the list and its CSV exports;
+  `page` and `size` are explicit parameters, not `Pageable`. The sort must end in a unique column
+  (`id`), or rows repeat across pages. Data from another feature costs one query for the ids on the
+  page, never one per row.
 - **JPQL `@Query` returning a record** selects in the record's component order; aliases are ignored.
 - **Interactions** (`interaction/`): one table, service and repository for every profile type, and
   one controller per type that hardcodes its `ProfileType`. Never take it from the path or body.

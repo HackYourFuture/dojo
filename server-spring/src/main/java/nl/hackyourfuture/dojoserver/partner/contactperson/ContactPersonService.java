@@ -10,21 +10,34 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class ContactPersonService {
+    private static final Sort BY_NAME = Sort.by(Sort.Order.by("name").ignoreCase()).and(Sort.by("id"));
+
     private final ContactPersonRepository contactPersonRepository;
     private final OrganisationRepository organisationRepository;
 
     @Transactional(readOnly = true)
     public List<ContactPersonResponse> getContactPersons(String organisationId) {
         requireOrganisation(organisationId);
-        Sort sort = Sort.by(Sort.Order.by("name").ignoreCase()).and(Sort.by("id"));
-        return contactPersonRepository.findByOrganisationId(organisationId, sort).stream()
+        return contactPersonRepository.findByOrganisationId(organisationId, BY_NAME).stream()
                 .map(ContactPersonResponse::from)
                 .toList();
+    }
+
+    /** The contact persons per organisation, by name, for the ids given. An organisation without one is absent. */
+    @Transactional(readOnly = true)
+    public Map<String, List<ContactPersonResponse>> getContactPersonsByOrganisation(
+            Collection<String> organisationIds) {
+        return contactPersonRepository.findByOrganisationIdIn(organisationIds, BY_NAME).stream()
+                .collect(Collectors.groupingBy(ContactPerson::getOrganisationId,
+                        Collectors.mapping(ContactPersonResponse::from, Collectors.toList())));
     }
 
     @Transactional

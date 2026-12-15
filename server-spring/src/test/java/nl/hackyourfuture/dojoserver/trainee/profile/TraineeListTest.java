@@ -9,6 +9,9 @@ import nl.hackyourfuture.dojoserver.trainee.assessment.Assessment;
 import nl.hackyourfuture.dojoserver.trainee.assessment.AssessmentRepository;
 import nl.hackyourfuture.dojoserver.trainee.assessment.AssessmentResult;
 import nl.hackyourfuture.dojoserver.trainee.assessment.AssessmentType;
+import nl.hackyourfuture.dojoserver.trainee.employmenthistory.EmploymentHistory;
+import nl.hackyourfuture.dojoserver.trainee.employmenthistory.EmploymentHistoryRepository;
+import nl.hackyourfuture.dojoserver.trainee.employmenthistory.EmploymentType;
 import org.assertj.core.api.InstanceOfAssertFactories;
 import org.assertj.core.api.ObjectArrayAssert;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,6 +53,8 @@ public class TraineeListTest {
     private AssessmentRepository assessmentRepository;
     @Autowired
     private CityRepository cityRepository;
+    @Autowired
+    private EmploymentHistoryRepository employmentHistoryRepository;
 
     private Trainee earlier;
     private Trainee later;
@@ -322,6 +327,99 @@ public class TraineeListTest {
         assertThat(result).bodyJson().extractingPath("$.error").isNotNull();
     }
 
+    @Test
+    void aSearchOfMoreThan100CharactersIsRejected() {
+        String tooLong = "?q=" + "a".repeat(101);
+
+        assertThat(list(tooLong)).hasStatus(400);
+        assertThat(export(tooLong)).hasStatus(400);
+        assertThat(exportEmploymentHistory(tooLong)).hasStatus(400);
+    }
+
+    @Test
+    void aValueOfTheWrongTypeIsNamedInTheError() {
+        assertThat(export("?direction=sideways")).bodyJson().extractingPath("$.error").asString()
+                .contains("direction has the wrong type");
+        assertThat(list("?startCohort=nine")).bodyJson().extractingPath("$.error").asString()
+                .contains("startCohort has the wrong type");
+    }
+
+    // ------------------------------------------------------------------ employment history export
+
+    @Test
+    void theEmploymentExportIsACsvDownloadNamedByTheDay() {
+        MvcTestResult result = exportEmploymentHistory(SEEDED_COHORTS);
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).hasContentType(new MediaType("text", "csv", StandardCharsets.UTF_8));
+        assertThat(result).headers().hasValue("Content-Disposition",
+                "attachment; filename=\"dojo-export-employment-history-" + LocalDate.now() + ".csv\"");
+        assertThat(csv(result)).isEqualTo("\uFEFFTrainee ID,First name,Last name,Preferred name,Gender,Pronouns,"
+                + "City,English level,Professional Dutch,Country of origin,Background,NL arrival date,"
+                + "First permit issue date,Financial support,Education level,Education background,"
+                + "Comments,ESF ID,Email,Slack ID,Phone,GitHub handle,LinkedIn URL,Start cohort,Current cohort,Track,"
+                + "Learning status,Start date,Graduation date,Quit date,Quit reason,Job path,Job support end date,"
+                + "Has car,Employment type,Company,Role,Employment start date,Employment end date,Fee collected,"
+                + "Fee amount,Employment comments\r\n");
+    }
+
+    @Test
+    void theEmploymentExportHasARowPerJobMostRecentFirst() {
+        employmentHistoryRepository.save(job(earlier, "Oldco", LocalDate.of(2024, 1, 1))
+                .type(EmploymentType.INTERNSHIP).role("Intern").endDate(LocalDate.of(2024, 6, 30)).build());
+        employmentHistoryRepository.save(job(earlier, "Acme", LocalDate.of(2025, 1, 1))
+                .feeCollected(true).feeAmount(new BigDecimal("1500.00")).comments("Moved from Oldco").build());
+
+        String file = csv(exportEmploymentHistory(SEEDED_COHORTS));
+        String[] lines = file.split("\r\n");
+        assertThat(lines).hasSize(3);
+        assertThat(lines[1]).startsWith(earlier.getId() + ",Ann,Earlier,")
+                .endsWith(",Not graduated,,,Job,Acme,Developer,2025-01-01,,Yes,1500.00,Moved from Oldco");
+        assertThat(lines[2]).startsWith(earlier.getId() + ",Ann,Earlier,")
+                .endsWith(",Internship,Oldco,Intern,2024-01-01,2024-06-30,No,,");
+        assertThat(file).doesNotContain(later.getId());
+    }
+
+    @Test
+    void theEmploymentExportHoldsTheJobsOfEveryTraineeTheFiltersMatchInTheOrderOfTheList() {
+        employmentHistoryRepository.save(job(earlier, "Acme", LocalDate.of(2025, 1, 1)).build());
+        employmentHistoryRepository.save(job(later, "Initech", LocalDate.of(2025, 2, 1)).build());
+
+        String[] ascending = csv(exportEmploymentHistory(SEEDED_COHORTS)).split("\r\n");
+        assertThat(ascending).hasSize(3);
+        assertThat(ascending[1]).startsWith(earlier.getId() + ",");
+        assertThat(ascending[2]).startsWith(later.getId() + ",");
+
+        String[] descending = csv(exportEmploymentHistory(SEEDED_COHORTS + "&direction=DESC")).split("\r\n");
+        assertThat(descending).hasSize(3);
+        assertThat(descending[1]).startsWith(later.getId() + ",");
+        assertThat(descending[2]).startsWith(earlier.getId() + ",");
+
+        String[] studying = csv(exportEmploymentHistory(SEEDED_COHORTS + "&status=STUDYING")).split("\r\n");
+        assertThat(studying).hasSize(2);
+        assertThat(studying[1]).startsWith(earlier.getId() + ",");
+
+        assertThat(csv(exportEmploymentHistory(SEEDED_COHORTS + "&q=xyzzy")).split("\r\n")).hasSize(1);
+    }
+
+    @Test
+    void theEmploymentExportListsJobsThatStartOnTheSameDayLastEnteredFirst() {
+        employmentHistoryRepository.save(job(earlier, "First entered", LocalDate.of(2025, 1, 1)).build());
+        employmentHistoryRepository.save(job(earlier, "Second entered", LocalDate.of(2025, 1, 1)).build());
+
+        String[] lines = csv(exportEmploymentHistory("?startCohort=9001&endCohort=9001")).split("\r\n");
+        assertThat(lines[1]).contains(",Second entered,");
+        assertThat(lines[2]).contains(",First entered,");
+    }
+
+    @Test
+    void theEmploymentExportRejectsABadParameterWithTheUsualError() {
+        MvcTestResult result = exportEmploymentHistory("?direction=sideways");
+
+        assertThat(result).hasStatus(400);
+        assertThat(result).bodyJson().extractingPath("$.error").isNotNull();
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private MvcTestResult list(String query) {
@@ -330,6 +428,10 @@ public class TraineeListTest {
 
     private MvcTestResult export(String query) {
         return mvc.get().uri(TRAINEES + "/export" + query).exchange();
+    }
+
+    private MvcTestResult exportEmploymentHistory(String query) {
+        return mvc.get().uri(TRAINEES + "/export/employment-history" + query).exchange();
     }
 
     // The body decoded as the UTF-8 it is declared as.
@@ -371,6 +473,19 @@ public class TraineeListTest {
                 .latitude(52.09)
                 .longitude(5.12)
                 .build();
+    }
+
+    // A developer job without a fee, for the test to adjust and build.
+    private static EmploymentHistory.EmploymentHistoryBuilder job(Trainee trainee, String company,
+            LocalDate startDate) {
+        return EmploymentHistory.builder()
+                .id(RandomUtils.generateRandomId())
+                .traineeId(trainee.getId())
+                .type(EmploymentType.JOB)
+                .companyName(company)
+                .role("Developer")
+                .startDate(startDate)
+                .feeCollected(false);
     }
 
     private void score(Trainee trainee, AssessmentType type, String score) {

@@ -9,19 +9,19 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import nl.hackyourfuture.dojoserver.authentication.AuthenticatedUser;
 import nl.hackyourfuture.dojoserver.picture.PictureResponses;
 import nl.hackyourfuture.dojoserver.shared.CsvResponses;
 import nl.hackyourfuture.dojoserver.shared.DojoError;
+import nl.hackyourfuture.dojoserver.volunteer.dto.VolunteerFilter;
 import nl.hackyourfuture.dojoserver.volunteer.dto.VolunteerPictureResponse;
 import nl.hackyourfuture.dojoserver.volunteer.dto.VolunteerRequest;
 import nl.hackyourfuture.dojoserver.volunteer.dto.VolunteerResponse;
 import nl.hackyourfuture.dojoserver.volunteer.dto.VolunteerSummaryResponse;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -39,8 +39,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import tools.jackson.databind.node.ObjectNode;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/volunteers")
@@ -61,36 +59,9 @@ public class VolunteerController {
             content = @Content(schema = @Schema(implementation = DojoError.class))
     )
     public Page<VolunteerSummaryResponse> getVolunteers(
-            @Parameter(description = "Only volunteers the search finds for these words: by name, email, GitHub"
-                    + " handle, company, job role or notes, close spellings included", example = "jan")
-            @RequestParam(required = false)
-            @Size(max = 100)
-            String q,
-
-            @Parameter(description = "Only volunteers with one of these statuses")
-            @RequestParam(required = false)
-            List<VolunteerStatus> status,
-
-            @Parameter(description = "Only volunteers of at least one of these types")
-            @RequestParam(required = false)
-            List<VolunteerType> type,
-
-            @Parameter(description = "Only volunteers with at least one of these kinds of expertise")
-            @RequestParam(required = false)
-            List<VolunteerExpertise> expertise,
-
-            @Parameter(description = "Only volunteers who prefer at least one of these roles")
-            @RequestParam(required = false)
-            List<VolunteerAssignmentType> rolePreference,
-
-            @Parameter(description = "Only volunteers who are paired with a trainee in an active mentorship (true),"
-                    + " or who are not (false)")
-            @RequestParam(required = false)
-            List<Boolean> paired,
-
-            @Parameter(description = "The direction to order the first names in")
-            @RequestParam(defaultValue = "ASC")
-            Sort.Direction direction,
+            @Valid
+            @ParameterObject
+            VolunteerFilter filter,
 
             @Parameter(description = "Zero-based index of the page to fetch", example = "0")
             @RequestParam(defaultValue = "0")
@@ -103,8 +74,7 @@ public class VolunteerController {
             @Max(5000)
             int size
     ) {
-        return volunteerService.getVolunteers(q, status, type, expertise, rolePreference, paired, direction, page,
-                size);
+        return volunteerService.getVolunteers(filter, page, size);
     }
 
     @GetMapping("/export")
@@ -122,39 +92,11 @@ public class VolunteerController {
             content = @Content(schema = @Schema(implementation = DojoError.class))
     )
     public ResponseEntity<byte[]> exportVolunteers(
-            @Parameter(description = "Only volunteers the search finds for these words: by name, email, GitHub"
-                    + " handle, company, job role or notes, close spellings included", example = "jan")
-            @RequestParam(required = false)
-            @Size(max = 100)
-            String q,
-
-            @Parameter(description = "Only volunteers with one of these statuses")
-            @RequestParam(required = false)
-            List<VolunteerStatus> status,
-
-            @Parameter(description = "Only volunteers of at least one of these types")
-            @RequestParam(required = false)
-            List<VolunteerType> type,
-
-            @Parameter(description = "Only volunteers with at least one of these kinds of expertise")
-            @RequestParam(required = false)
-            List<VolunteerExpertise> expertise,
-
-            @Parameter(description = "Only volunteers who prefer at least one of these roles")
-            @RequestParam(required = false)
-            List<VolunteerAssignmentType> rolePreference,
-
-            @Parameter(description = "Only volunteers who are paired with a trainee in an active mentorship (true),"
-                    + " or who are not (false)")
-            @RequestParam(required = false)
-            List<Boolean> paired,
-
-            @Parameter(description = "The direction to order the first names in")
-            @RequestParam(defaultValue = "ASC")
-            Sort.Direction direction
+            @Valid
+            @ParameterObject
+            VolunteerFilter filter
     ) {
-        return CsvResponses.of("dojo-export-volunteers",
-                volunteerService.exportVolunteers(q, status, type, expertise, rolePreference, paired, direction));
+        return CsvResponses.of("dojo-export-volunteers", volunteerService.exportVolunteers(filter));
     }
 
     @GetMapping("/{id}")

@@ -58,7 +58,8 @@ public class GlobalExceptionHandler {
     public DojoError handleValidationErrors(MethodArgumentNotValidException ex) {
         String details = Stream.concat(
                 ex.getBindingResult().getFieldErrors().stream()
-                        .map(error -> error.getField() + " " + error.getDefaultMessage()),
+                        .map(error -> error.getField() + " "
+                                + (error.isBindingFailure() ? "has the wrong type" : error.getDefaultMessage())),
                 ex.getBindingResult().getGlobalErrors().stream()
                         .map(error -> error.getDefaultMessage()))
                 .collect(Collectors.joining(", "));
