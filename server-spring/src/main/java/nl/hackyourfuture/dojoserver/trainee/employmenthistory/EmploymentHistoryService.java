@@ -13,7 +13,10 @@ import nl.hackyourfuture.dojoserver.trainee.profile.TraineeRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -25,9 +28,17 @@ public class EmploymentHistoryService {
     @Transactional(readOnly = true)
     public List<EmploymentHistoryResponse> getEmploymentHistory(String traineeId) {
         requireTrainee(traineeId);
-        return employmentHistoryRepository.findByTraineeIdOrderByStartDateDesc(traineeId).stream()
+        return employmentHistoryRepository.findByTraineeIdOrderByStartDateDescCreatedAtDesc(traineeId).stream()
                 .map(EmploymentHistoryResponse::from)
                 .toList();
+    }
+
+    /** The employment history per trainee, most recent first, for the ids given. A trainee without one is absent. */
+    @Transactional(readOnly = true)
+    public Map<String, List<EmploymentHistoryResponse>> getEmploymentHistories(Collection<String> traineeIds) {
+        return employmentHistoryRepository.findByTraineeIdInOrderByStartDateDescCreatedAtDesc(traineeIds).stream()
+                .collect(Collectors.groupingBy(EmploymentHistory::getTraineeId,
+                        Collectors.mapping(EmploymentHistoryResponse::from, Collectors.toList())));
     }
 
     @Transactional

@@ -6,6 +6,8 @@ import nl.hackyourfuture.dojoserver.admin.user.User;
 import nl.hackyourfuture.dojoserver.admin.user.UserRepository;
 import nl.hackyourfuture.dojoserver.geo.City;
 import nl.hackyourfuture.dojoserver.geo.CityRepository;
+import nl.hackyourfuture.dojoserver.partner.contactperson.ContactPerson;
+import nl.hackyourfuture.dojoserver.partner.contactperson.ContactPersonRepository;
 import nl.hackyourfuture.dojoserver.shared.RandomUtils;
 import org.assertj.core.api.ObjectArrayAssert;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,6 +37,8 @@ import java.util.Set;
 class OrganisationListTest {
 
     private static final String ORGANISATIONS = "/api/organisations";
+    private static final String CONTACTS_HEADER =
+            "\uFEFFOrganisation ID,Organisation,Name,Job title,Email,Phone,LinkedIn URL,Notes";
 
     @Autowired
     private MockMvcTester mvc;
@@ -44,6 +48,8 @@ class OrganisationListTest {
     private UserRepository userRepository;
     @Autowired
     private CityRepository cityRepository;
+    @Autowired
+    private ContactPersonRepository contactPersonRepository;
 
     private String seeded;
     private User jane;
@@ -163,8 +169,53 @@ class OrganisationListTest {
         assertThat(lines[1]).startsWith(beta.getName() + ",");
     }
 
+    // ------------------------------------------------------------------ contact persons export
+
+    @Test
+    void theContactExportHasARowPerContactPersonByNameInTheOrderOfTheList() {
+        contactPersonRepository.save(contactPerson(alpha, "Zoe Zandvoort").jobTitle("CTO").email("zoe@example.org")
+                .build());
+        contactPersonRepository.save(contactPerson(alpha, "adam Achterberg").notes("Prefers \"email\", not calls")
+                .build());
+        contactPersonRepository.save(contactPerson(beta, "Bea Bakker").build());
+
+        MvcTestResult result = exportContactPersons(seeded);
+        assertThat(result).hasStatusOk();
+        assertThat(result).hasContentType(new MediaType("text", "csv", StandardCharsets.UTF_8));
+        assertThat(result).headers().hasValue("Content-Disposition",
+                "attachment; filename=\"dojo-export-contact-persons-" + LocalDate.now() + ".csv\"");
+        assertThat(csv(result).split("\r\n")).containsExactly(
+                CONTACTS_HEADER,
+                contactRow(alpha, "adam Achterberg,,,,,\"Prefers \"\"email\"\", not calls\""),
+                contactRow(alpha, "Zoe Zandvoort,CTO,zoe@example.org,,,"),
+                contactRow(beta, "Bea Bakker,,,,,"));
+    }
+
+    @Test
+    void theContactExportAppliesTheFiltersAndTheDirection() {
+        contactPersonRepository.save(contactPerson(alpha, "Ann").build());
+        contactPersonRepository.save(contactPerson(beta, "Bea").build());
+
+        assertThat(csv(exportContactPersons(seeded + "&direction=DESC")).split("\r\n"))
+                .containsExactly(CONTACTS_HEADER, contactRow(beta, "Bea,,,,,"), contactRow(alpha, "Ann,,,,,"));
+        assertThat(csv(exportContactPersons(seeded + "&status=NEVER_ENGAGED")).split("\r\n"))
+                .containsExactly(CONTACTS_HEADER, contactRow(beta, "Bea,,,,,"));
+        assertThat(csv(exportContactPersons(seeded + "&status=INACTIVE")).split("\r\n"))
+                .containsExactly(CONTACTS_HEADER);
+        assertThat(exportContactPersons("?direction=sideways")).hasStatus(400);
+    }
+
+    // A contact row starts with the id and the name of its organisation.
+    private static String contactRow(Organisation organisation, String contactPerson) {
+        return organisation.getId() + "," + organisation.getName() + "," + contactPerson;
+    }
+
     private MvcTestResult list(String query) {
         return mvc.get().uri(ORGANISATIONS + query).exchange();
+    }
+
+    private MvcTestResult exportContactPersons(String query) {
+        return mvc.get().uri(ORGANISATIONS + "/export/contact-persons" + query).exchange();
     }
 
     private MvcTestResult export(String query) {
@@ -178,6 +229,13 @@ class OrganisationListTest {
 
     private ObjectArrayAssert<Object> ids(String query) {
         return assertThat(list(query)).bodyJson().extractingPath("$.content[*].id").asArray();
+    }
+
+    private static ContactPerson.ContactPersonBuilder contactPerson(Organisation organisation, String name) {
+        return ContactPerson.builder()
+                .id(RandomUtils.generateRandomId())
+                .organisationId(organisation.getId())
+                .name(name);
     }
 
     private static User user(String name) {

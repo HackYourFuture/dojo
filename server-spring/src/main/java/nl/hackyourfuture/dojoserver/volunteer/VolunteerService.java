@@ -16,6 +16,7 @@ import nl.hackyourfuture.dojoserver.shared.exception.DojoNotFoundException;
 import nl.hackyourfuture.dojoserver.slack.FieldChange;
 import nl.hackyourfuture.dojoserver.slack.SlackNotificationSender;
 import nl.hackyourfuture.dojoserver.volunteer.dto.VolunteerCsv;
+import nl.hackyourfuture.dojoserver.volunteer.dto.VolunteerFilter;
 import nl.hackyourfuture.dojoserver.volunteer.dto.VolunteerPictureResponse;
 import nl.hackyourfuture.dojoserver.volunteer.dto.VolunteerRequest;
 import nl.hackyourfuture.dojoserver.volunteer.dto.VolunteerResponse;
@@ -48,33 +49,23 @@ public class VolunteerService {
     private final MentorshipService mentorshipService;
 
     @Transactional(readOnly = true)
-    public Page<VolunteerSummaryResponse> getVolunteers(
-            String query,
-            List<VolunteerStatus> statuses,
-            List<VolunteerType> types,
-            List<VolunteerExpertise> expertise,
-            List<VolunteerAssignmentType> rolePreferences,
-            List<Boolean> paired, Sort.Direction direction,
-            int page,
-            int size) {
+    public Page<VolunteerSummaryResponse> getVolunteers(VolunteerFilter filter, int page, int size) {
         // For all volunteers, not only the page's, because the paired filter runs before paging.
         Map<String, Long> activeMentorshipCounts = mentorshipService.getActiveMentorshipCounts();
         Page<Volunteer> volunteers = volunteerRepository.findAll(
-                filter(query, statuses, types, expertise, rolePreferences, paired, activeMentorshipCounts.keySet()),
-                PageRequest.of(page, size, sort(direction)));
+                specification(filter, activeMentorshipCounts.keySet()),
+                PageRequest.of(page, size, sort(filter.direction())));
         return volunteers.map(volunteer -> VolunteerSummaryResponse.from(volunteer,
                 activeMentorshipCounts.getOrDefault(volunteer.getId(), 0L)));
     }
 
     // Every volunteer the filters match as CSV, in the list's order.
     @Transactional(readOnly = true)
-    public String exportVolunteers(String query, List<VolunteerStatus> statuses, List<VolunteerType> types,
-            List<VolunteerExpertise> expertise, List<VolunteerAssignmentType> rolePreferences, List<Boolean> paired,
-            Sort.Direction direction) {
+    public String exportVolunteers(VolunteerFilter filter) {
         Map<String, Long> activeMentorshipCounts = mentorshipService.getActiveMentorshipCounts();
         List<Volunteer> volunteers = volunteerRepository.findAll(
-                filter(query, statuses, types, expertise, rolePreferences, paired, activeMentorshipCounts.keySet()),
-                Pageable.unpaged(sort(direction))).getContent();
+                specification(filter, activeMentorshipCounts.keySet()),
+                Pageable.unpaged(sort(filter.direction()))).getContent();
         return VolunteerCsv.of(volunteers, activeMentorshipCounts);
     }
 
@@ -194,34 +185,33 @@ public class VolunteerService {
     }
 
     // The list's filters, each only when given; a volunteer must match every one of them.
-    private Specification<Volunteer> filter(String query, List<VolunteerStatus> statuses, List<VolunteerType> types,
-            List<VolunteerExpertise> expertise, List<VolunteerAssignmentType> rolePreferences, List<Boolean> paired,
-            Set<String> pairedIds) {
-        List<PredicateSpecification<Volunteer>> filters = new ArrayList<>();
+    private Specification<Volunteer> specification(VolunteerFilter filter, Set<String> pairedIds) {
+        List<PredicateSpecification<Volunteer>> predicates = new ArrayList<>();
+        String query = filter.q();
         if (query != null && !query.isBlank()) {
             // The search's close spellings can't be queried, so the matching ids come from Java.
             List<String> ids = volunteerRepository.findAll().stream()
                     .filter(volunteer -> SearchService.matches(volunteer, query))
                     .map(Volunteer::getId)
                     .toList();
-            filters.add(VolunteerSpecifications.idIn(ids));
+            predicates.add(VolunteerSpecifications.idIn(ids));
         }
-        if (!CollectionUtils.isEmpty(statuses)) {
-            filters.add(VolunteerSpecifications.statusIn(statuses));
+        if (!CollectionUtils.isEmpty(filter.status())) {
+            predicates.add(VolunteerSpecifications.statusIn(filter.status()));
         }
-        if (!CollectionUtils.isEmpty(types)) {
-            filters.add(VolunteerSpecifications.volunteerTypeIn(types));
+        if (!CollectionUtils.isEmpty(filter.type())) {
+            predicates.add(VolunteerSpecifications.volunteerTypeIn(filter.type()));
         }
-        if (!CollectionUtils.isEmpty(expertise)) {
-            filters.add(VolunteerSpecifications.expertiseIn(expertise));
+        if (!CollectionUtils.isEmpty(filter.expertise())) {
+            predicates.add(VolunteerSpecifications.expertiseIn(filter.expertise()));
         }
-        if (!CollectionUtils.isEmpty(rolePreferences)) {
-            filters.add(VolunteerSpecifications.rolePreferenceIn(rolePreferences));
+        if (!CollectionUtils.isEmpty(filter.rolePreference())) {
+            predicates.add(VolunteerSpecifications.rolePreferenceIn(filter.rolePreference()));
         }
-        if (!CollectionUtils.isEmpty(paired)) {
-            filters.add(VolunteerSpecifications.pairedIn(paired, pairedIds));
+        if (!CollectionUtils.isEmpty(filter.paired())) {
+            predicates.add(VolunteerSpecifications.pairedIn(filter.paired(), pairedIds));
         }
-        return Specification.where(PredicateSpecification.allOf(filters));
+        return Specification.where(PredicateSpecification.allOf(predicates));
     }
 
     private static Sort sort(Sort.Direction direction) {

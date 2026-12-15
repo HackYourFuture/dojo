@@ -16,7 +16,11 @@ import nl.hackyourfuture.dojoserver.shared.exception.DojoNotFoundException;
 import nl.hackyourfuture.dojoserver.slack.FieldChange;
 import nl.hackyourfuture.dojoserver.slack.SlackNotificationSender;
 import nl.hackyourfuture.dojoserver.trainee.assessment.AssessmentService;
+import nl.hackyourfuture.dojoserver.trainee.employmenthistory.EmploymentHistoryService;
+import nl.hackyourfuture.dojoserver.trainee.employmenthistory.dto.EmploymentHistoryResponse;
 import nl.hackyourfuture.dojoserver.trainee.profile.dto.TraineeCsv;
+import nl.hackyourfuture.dojoserver.trainee.profile.dto.TraineeEmploymentCsv;
+import nl.hackyourfuture.dojoserver.trainee.profile.dto.TraineeFilter;
 import nl.hackyourfuture.dojoserver.trainee.profile.dto.TraineePictureResponse;
 import nl.hackyourfuture.dojoserver.trainee.profile.dto.TraineeRequest;
 import nl.hackyourfuture.dojoserver.trainee.profile.dto.TraineeResponse;
@@ -44,6 +48,7 @@ import java.util.Set;
 public class TraineeService {
     private final TraineeRepository traineeRepository;
     private final AssessmentService assessmentService;
+    private final EmploymentHistoryService employmentHistoryService;
     private final JsonMergePatch jsonMergePatch;
     private final Validator validator;
     private final SlackNotificationSender slackNotificationSender;
@@ -51,12 +56,9 @@ public class TraineeService {
     private final GeoService geoService;
 
     @Transactional(readOnly = true)
-    public Page<TraineeSummaryResponse> getTrainees(String query, List<LearningStatus> statuses,
-            List<JobPath> jobPaths, List<String> provinces, Integer startCohort, Integer endCohort,
-            Sort.Direction direction, int page, int size) {
-        Specification<Trainee> spec = filter(query, statuses, jobPaths, provinces, startCohort, endCohort);
-        PageRequest pageRequest = PageRequest.of(page, size, sort(direction));
-        Page<Trainee> trainees = traineeRepository.findAll(spec, pageRequest);
+    public Page<TraineeSummaryResponse> getTrainees(TraineeFilter filter, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size, sort(filter.direction()));
+        Page<Trainee> trainees = traineeRepository.findAll(specification(filter), pageRequest);
 
         Map<String, BigDecimal> averageScores = assessmentService.getAverageScores(
                 trainees.getContent().stream().map(Trainee::getId).toList());
@@ -66,13 +68,17 @@ public class TraineeService {
 
     // Every trainee the filters match as CSV, in the list's order. Built here, where the lazy city can be read.
     @Transactional(readOnly = true)
-    public String exportTrainees(String query, List<LearningStatus> statuses, List<JobPath> jobPaths,
-            List<String> provinces, Integer startCohort, Integer endCohort, Sort.Direction direction) {
-        Specification<Trainee> spec = filter(query, statuses, jobPaths, provinces, startCohort, endCohort);
-        Pageable unpagedRequest = Pageable.unpaged(sort(direction));
+    public String exportTrainees(TraineeFilter filter) {
+        return TraineeCsv.of(findMatching(filter));
+    }
 
-        List<Trainee> trainees = traineeRepository.findAll(spec, unpagedRequest).getContent();
-        return TraineeCsv.of(trainees);
+    // Every internship and job of the trainees the filters match as CSV, one row each, in the list's order.
+    @Transactional(readOnly = true)
+    public String exportEmploymentHistory(TraineeFilter filter) {
+        List<Trainee> trainees = findMatching(filter);
+        Map<String, List<EmploymentHistoryResponse>> jobs = employmentHistoryService.getEmploymentHistories(
+                trainees.stream().map(Trainee::getId).toList());
+        return TraineeEmploymentCsv.of(trainees, jobs);
     }
 
     @Transactional(readOnly = true)
@@ -242,34 +248,40 @@ public class TraineeService {
         return traineeRepository.findById(id).orElseThrow(() -> new DojoNotFoundException("Trainee", id));
     }
 
+    // Every trainee the filters match, in the list's order.
+    private List<Trainee> findMatching(TraineeFilter filter) {
+        return traineeRepository.findAll(specification(filter), Pageable.unpaged(sort(filter.direction())))
+                .getContent();
+    }
+
     // The list's filters, each only when given; a trainee must match every one of them.
-    private Specification<Trainee> filter(String query, List<LearningStatus> statuses, List<JobPath> jobPaths,
-            List<String> provinces, Integer startCohort, Integer endCohort) {
-        List<PredicateSpecification<Trainee>> filters = new ArrayList<>();
+    private Specification<Trainee> specification(TraineeFilter filter) {
+        List<PredicateSpecification<Trainee>> predicates = new ArrayList<>();
+        String query = filter.q();
         if (query != null && !query.isBlank()) {
             // The search's close spellings can't be queried, so the matching ids come from Java.
             List<String> ids = traineeRepository.findAll().stream()
                     .filter(trainee -> SearchService.matches(trainee, query))
                     .map(Trainee::getId)
                     .toList();
-            filters.add(TraineeSpecifications.idIn(ids));
+            predicates.add(TraineeSpecifications.idIn(ids));
         }
-        if (!CollectionUtils.isEmpty(statuses)) {
-            filters.add(TraineeSpecifications.learningStatusIn(statuses));
+        if (!CollectionUtils.isEmpty(filter.status())) {
+            predicates.add(TraineeSpecifications.learningStatusIn(filter.status()));
         }
-        if (!CollectionUtils.isEmpty(jobPaths)) {
-            filters.add(TraineeSpecifications.jobPathIn(jobPaths));
+        if (!CollectionUtils.isEmpty(filter.jobPath())) {
+            predicates.add(TraineeSpecifications.jobPathIn(filter.jobPath()));
         }
-        if (!CollectionUtils.isEmpty(provinces)) {
-            filters.add(TraineeSpecifications.provinceIn(provinces));
+        if (!CollectionUtils.isEmpty(filter.province())) {
+            predicates.add(TraineeSpecifications.provinceIn(filter.province()));
         }
-        if (startCohort != null) {
-            filters.add(TraineeSpecifications.currentCohortFrom(startCohort));
+        if (filter.startCohort() != null) {
+            predicates.add(TraineeSpecifications.currentCohortFrom(filter.startCohort()));
         }
-        if (endCohort != null) {
-            filters.add(TraineeSpecifications.currentCohortTo(endCohort));
+        if (filter.endCohort() != null) {
+            predicates.add(TraineeSpecifications.currentCohortTo(filter.endCohort()));
         }
-        return Specification.where(PredicateSpecification.allOf(filters));
+        return Specification.where(PredicateSpecification.allOf(predicates));
     }
 
     // Trainees with no cohort come first either way.

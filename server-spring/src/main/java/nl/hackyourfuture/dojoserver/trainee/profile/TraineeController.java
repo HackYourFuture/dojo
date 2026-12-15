@@ -9,19 +9,19 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import nl.hackyourfuture.dojoserver.authentication.AuthenticatedUser;
 import nl.hackyourfuture.dojoserver.picture.PictureResponses;
 import nl.hackyourfuture.dojoserver.shared.CsvResponses;
 import nl.hackyourfuture.dojoserver.shared.DojoError;
+import nl.hackyourfuture.dojoserver.trainee.profile.dto.TraineeFilter;
 import nl.hackyourfuture.dojoserver.trainee.profile.dto.TraineePictureResponse;
 import nl.hackyourfuture.dojoserver.trainee.profile.dto.TraineeRequest;
 import nl.hackyourfuture.dojoserver.trainee.profile.dto.TraineeResponse;
 import nl.hackyourfuture.dojoserver.trainee.profile.dto.TraineeSummaryResponse;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -39,8 +39,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import tools.jackson.databind.node.ObjectNode;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/trainees")
@@ -61,40 +59,9 @@ public class TraineeController {
             content = @Content(schema = @Schema(implementation = DojoError.class))
     )
     public Page<TraineeSummaryResponse> getTrainees(
-            @Parameter(description = "Only trainees the search finds for these words: by name, email, GitHub handle"
-                    + " or comments, close spellings included", example = "mariam h")
-            @RequestParam(required = false)
-            @Size(max = 100)
-            String q,
-
-            @Parameter(description = "Only trainees with one of these learning statuses")
-            @RequestParam(required = false)
-            List<LearningStatus> status,
-
-            @Parameter(description = "Only trainees on one of these job paths")
-            @RequestParam(required = false)
-            List<JobPath> jobPath,
-
-            @Parameter(description = "Only trainees whose city is in one of these provinces, by their English name",
-                    example = "North Holland")
-            @RequestParam(required = false)
-            List<String> province,
-
-            @Parameter(
-                    description = "Only trainees whose current cohort is this one or later",
-                    example = "0")
-            @RequestParam(required = false)
-            Integer startCohort,
-
-            @Parameter(
-                    description = "Only trainees whose current cohort is this one or earlier",
-                    example = "99")
-            @RequestParam(required = false)
-            Integer endCohort,
-
-            @Parameter(description = "The direction to order the cohorts in")
-            @RequestParam(defaultValue = "ASC")
-            Sort.Direction direction,
+            @Valid
+            @ParameterObject
+            TraineeFilter filter,
 
             @Parameter(description = "Zero-based index of the page to fetch", example = "0")
             @RequestParam(defaultValue = "0")
@@ -107,8 +74,7 @@ public class TraineeController {
             @Max(5000)
             int size
     ) {
-        return traineeService.getTrainees(q, status, jobPath, province, startCohort, endCohort, direction, page,
-                size);
+        return traineeService.getTrainees(filter, page, size);
     }
 
     @GetMapping("/export")
@@ -125,43 +91,33 @@ public class TraineeController {
             content = @Content(schema = @Schema(implementation = DojoError.class))
     )
     public ResponseEntity<byte[]> exportTrainees(
-            @Parameter(description = "Only trainees the search finds for these words: by name, email, GitHub handle"
-                    + " or comments, close spellings included", example = "mariam h")
-            @RequestParam(required = false)
-            @Size(max = 100)
-            String q,
-
-            @Parameter(description = "Only trainees with one of these learning statuses")
-            @RequestParam(required = false)
-            List<LearningStatus> status,
-
-            @Parameter(description = "Only trainees on one of these job paths")
-            @RequestParam(required = false)
-            List<JobPath> jobPath,
-
-            @Parameter(description = "Only trainees whose city is in one of these provinces, by their English name",
-                    example = "North Holland")
-            @RequestParam(required = false)
-            List<String> province,
-
-            @Parameter(
-                    description = "Only trainees whose current cohort is this one or later",
-                    example = "0")
-            @RequestParam(required = false)
-            Integer startCohort,
-
-            @Parameter(
-                    description = "Only trainees whose current cohort is this one or earlier",
-                    example = "99")
-            @RequestParam(required = false)
-            Integer endCohort,
-
-            @Parameter(description = "The direction to order the cohorts in")
-            @RequestParam(defaultValue = "ASC")
-            Sort.Direction direction
+            @Valid
+            @ParameterObject
+            TraineeFilter filter
     ) {
-        return CsvResponses.of("dojo-export-trainees",
-                traineeService.exportTrainees(q, status, jobPath, province, startCohort, endCohort, direction));
+        return CsvResponses.of("dojo-export-trainees", traineeService.exportTrainees(filter));
+    }
+
+    @GetMapping("/export/employment-history")
+    @Operation(summary = "Export employment history",
+            description = "Returns every internship and job of the trainees the filters match as a CSV file, in"
+                    + " the order of the list and most recent first per trainee.")
+    @ApiResponse(
+            responseCode = "200",
+            description = "The CSV file: UTF-8 with a byte order mark, one row per internship or job",
+            content = @Content(mediaType = "text/csv", schema = @Schema(type = "string"))
+    )
+    @ApiResponse(
+            responseCode = "400",
+            description = "A request parameter is invalid",
+            content = @Content(schema = @Schema(implementation = DojoError.class))
+    )
+    public ResponseEntity<byte[]> exportEmploymentHistory(
+            @Valid
+            @ParameterObject
+            TraineeFilter filter
+    ) {
+        return CsvResponses.of("dojo-export-employment-history", traineeService.exportEmploymentHistory(filter));
     }
 
     @GetMapping("/{id}")

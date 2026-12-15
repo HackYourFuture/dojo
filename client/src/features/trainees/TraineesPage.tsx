@@ -10,7 +10,7 @@ import { SuccessMessageSnackbar } from '../../components/SuccessMessageSnackbar'
 import { TraineeFilterBar } from './components/TraineeFilterBar';
 import { TraineeFilters } from './models/trainee-summary';
 import { TraineeList } from './components/TraineeList';
-import { exportTrainees } from './api/api';
+import { exportEmploymentHistory, exportTrainees } from './api/api';
 import { numberParam } from '../../data/listFilters';
 import { useDebounce } from '../../hooks/useDebounce';
 import { usePageTitle } from '../../hooks/usePageTitle';
@@ -47,7 +47,12 @@ const TraineesPage = () => {
           <Typography variant="h4">Trainees</Typography>
           <Stack direction="row" sx={{ alignItems: 'center', gap: 2 }}>
             <MapViewToggle isMap={isMap} />
-            <ExportCsvButton exportCsv={() => exportTrainees({ ...filters, q })} />
+            <ExportCsvButton
+              exports={[
+                { label: 'Trainees', download: () => exportTrainees({ ...filters, q }) },
+                { label: 'Employment history', download: () => exportEmploymentHistory({ ...filters, q }) },
+              ]}
+            />
             <Button variant="contained" startIcon={<AddIcon />} onClick={() => setIsAddDialogOpen(true)}>
               Add Trainee
             </Button>

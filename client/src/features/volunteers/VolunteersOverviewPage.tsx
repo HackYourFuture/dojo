@@ -42,7 +42,7 @@ const VolunteersOverviewPage = () => {
         <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
           <Typography variant="h4">Volunteers</Typography>
           <Stack direction="row" sx={{ alignItems: 'center', gap: 2 }}>
-            <ExportCsvButton exportCsv={() => exportVolunteers({ ...filters, q })} />
+            <ExportCsvButton exports={[{ label: 'Volunteers', download: () => exportVolunteers({ ...filters, q }) }]} />
             <Button variant="contained" startIcon={<AddIcon />} onClick={() => setIsAddDialogOpen(true)}>
               Add Volunteer
             </Button>

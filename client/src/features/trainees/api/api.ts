@@ -18,6 +18,14 @@ export const getTraineeSummaries = async (page: number, filters: TraineeFilters,
 export const exportTrainees = (filters: TraineeFilters) =>
   downloadFile('/api/trainees/export', { direction: 'DESC', ...filters, q: filters.q || undefined }, 'trainees.csv');
 
+// Every internship and job of the trainees the list shows, one row each, as a CSV file named by the server.
+export const exportEmploymentHistory = (filters: TraineeFilters) =>
+  downloadFile(
+    '/api/trainees/export/employment-history',
+    { direction: 'DESC', ...filters, q: filters.q || undefined },
+    'employment-history.csv'
+  );
+
 // The trainees the search finds for the text, newest cohort first. Only the first page, for a picker.
 export const searchTrainees = async (query: string) => {
   const { data } = await axios.get<PagedModel<TraineeSummaryResponse>>('/api/trainees', {

@@ -9,9 +9,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import nl.hackyourfuture.dojoserver.authentication.AuthenticatedUser;
+import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationFilter;
 import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationPictureResponse;
 import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationRequest;
 import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationResponse;
@@ -19,9 +19,9 @@ import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationSummary
 import nl.hackyourfuture.dojoserver.picture.PictureResponses;
 import nl.hackyourfuture.dojoserver.shared.CsvResponses;
 import nl.hackyourfuture.dojoserver.shared.DojoError;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -40,8 +40,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import tools.jackson.databind.node.ObjectNode;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/api/organisations")
 @RequiredArgsConstructor
@@ -58,34 +56,9 @@ public class OrganisationController {
     @ApiResponse(responseCode = "400", description = "A request parameter is invalid",
             content = @Content(schema = @Schema(implementation = DojoError.class)))
     public Page<OrganisationSummaryResponse> getOrganisations(
-            @Parameter(description = "Only organisations the search finds for these words: by name, website or"
-                    + " notes, close spellings included", example = "adyen")
-            @RequestParam(required = false)
-            @Size(max = 100)
-            String q,
-
-            @Parameter(description = "Only organisations with one of these statuses")
-            @RequestParam(required = false)
-            List<OrganisationStatus> status,
-
-            @Parameter(description = "Only organisations that at least one of these users is responsible for",
-                    example = "USERID")
-            @RequestParam(required = false)
-            List<String> responsibleId,
-
-            @Parameter(description = "Only organisations with at least one of these partnership types")
-            @RequestParam(required = false)
-            List<PartnershipType> partnership,
-
-            @Parameter(
-                    description = "Only organisations whose city is in one of these provinces, by their English name",
-                    example = "North Holland")
-            @RequestParam(required = false)
-            List<String> province,
-
-            @Parameter(description = "The direction to order the names in")
-            @RequestParam(defaultValue = "ASC")
-            Sort.Direction direction,
+            @Valid
+            @ParameterObject
+            OrganisationFilter filter,
 
             @Parameter(description = "Zero-based index of the page to fetch", example = "0")
             @RequestParam(defaultValue = "0")
@@ -96,9 +69,9 @@ public class OrganisationController {
             @RequestParam(defaultValue = "25")
             @Min(1)
             @Max(5000)
-            int size) {
-        return organisationService.getOrganisations(q, status, responsibleId, partnership, province, direction,
-                page, size);
+            int size
+    ) {
+        return organisationService.getOrganisations(filter, page, size);
     }
 
     @GetMapping("/export")
@@ -110,37 +83,28 @@ public class OrganisationController {
     @ApiResponse(responseCode = "400", description = "A request parameter is invalid",
             content = @Content(schema = @Schema(implementation = DojoError.class)))
     public ResponseEntity<byte[]> exportOrganisations(
-            @Parameter(description = "Only organisations the search finds for these words: by name, website or"
-                    + " notes, close spellings included", example = "adyen")
-            @RequestParam(required = false)
-            @Size(max = 100)
-            String q,
+            @Valid
+            @ParameterObject
+            OrganisationFilter filter
+    ) {
+        return CsvResponses.of("dojo-export-organisations", organisationService.exportOrganisations(filter));
+    }
 
-            @Parameter(description = "Only organisations with one of these statuses")
-            @RequestParam(required = false)
-            List<OrganisationStatus> status,
-
-            @Parameter(description = "Only organisations that at least one of these users is responsible for",
-                    example = "USERID")
-            @RequestParam(required = false)
-            List<String> responsibleId,
-
-            @Parameter(description = "Only organisations with at least one of these partnership types")
-            @RequestParam(required = false)
-            List<PartnershipType> partnership,
-
-            @Parameter(
-                    description = "Only organisations whose city is in one of these provinces, by their English name",
-                    example = "North Holland")
-            @RequestParam(required = false)
-            List<String> province,
-
-            @Parameter(description = "The direction to order the names in")
-            @RequestParam(defaultValue = "ASC")
-            Sort.Direction direction) {
-        return CsvResponses.of("dojo-export-organisations",
-                organisationService.exportOrganisations(q, status, responsibleId, partnership, province,
-                        direction));
+    @GetMapping("/export/contact-persons")
+    @Operation(summary = "Export contact persons",
+            description = "Returns every contact person of the organisations the filters match as a CSV file, in"
+                    + " the order of the list and by name per organisation.")
+    @ApiResponse(responseCode = "200",
+            description = "The CSV file: UTF-8 with a byte order mark, one row per contact person",
+            content = @Content(mediaType = "text/csv", schema = @Schema(type = "string")))
+    @ApiResponse(responseCode = "400", description = "A request parameter is invalid",
+            content = @Content(schema = @Schema(implementation = DojoError.class)))
+    public ResponseEntity<byte[]> exportContactPersons(
+            @Valid
+            @ParameterObject
+            OrganisationFilter filter
+    ) {
+        return CsvResponses.of("dojo-export-contact-persons", organisationService.exportContactPersons(filter));
     }
 
     @GetMapping("/{id}")

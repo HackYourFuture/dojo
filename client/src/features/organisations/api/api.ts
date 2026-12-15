@@ -24,6 +24,14 @@ export const getOrganisationSummaries = async (page: number, filters: Organisati
 export const exportOrganisations = (filters: OrganisationFilters) =>
   downloadFile('/api/organisations/export', { ...filters, q: filters.q || undefined }, 'organisations.csv');
 
+// Every contact person of the organisations the list shows, one row each, as a CSV file named by the server.
+export const exportContactPersons = (filters: OrganisationFilters) =>
+  downloadFile(
+    '/api/organisations/export/contact-persons',
+    { ...filters, q: filters.q || undefined },
+    'contact-persons.csv'
+  );
+
 export const getOrganisation = async (organisationId: string) => {
   const { data } = await axios.get<OrganisationResponse>(`/api/organisations/${organisationId}`);
   return mapOrganisationToDomain(data);
