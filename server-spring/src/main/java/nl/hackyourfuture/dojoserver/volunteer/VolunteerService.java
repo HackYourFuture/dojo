@@ -135,6 +135,7 @@ public class VolunteerService {
         volunteer.setGender(merged.gender());
         volunteer.setPronouns(merged.pronouns());
         volunteer.setRemote(merged.isRemote());
+        Organisation previousOrganisation = volunteer.getOrganisation();
         // Only when it is sent, so a volunteer without a link keeps the company's text.
         if (patch.has("organisationId")) {
             volunteer.setOrganisation(requireOrganisation(merged.organisationId()));
@@ -151,9 +152,11 @@ public class VolunteerService {
         volunteer.setRolePreferences(merged.rolePreferences());
         volunteer.setNotes(merged.notes());
 
-        // Slack does not report a changed organisation.
+        // Slack shows the organisations by name, not by id.
         List<FieldChange> changes = FieldChange.between(current, merged).stream()
-                .filter(change -> !change.field().equals("organisationId"))
+                .map(change -> change.field().equals("organisationId")
+                        ? new FieldChange("organisation", previousOrganisation, volunteer.getOrganisation())
+                        : change)
                 .toList();
         slackNotificationSender.volunteerUpdated(currentUser.name(), volunteer, changes);
         return VolunteerResponse.from(volunteer);

@@ -2,7 +2,6 @@ package nl.hackyourfuture.dojoserver.volunteer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.contains;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
@@ -256,11 +255,11 @@ class VolunteerEndpointTest {
         });
         verify(slackClient).sendNotification(contains("Volunteer updated"));
         verify(slackClient).sendNotification(contains("| Status | Active | Paused |"));
-        verify(slackClient, never()).sendNotification(contains("Organisation id"));
+        verify(slackClient).sendNotification(contains("| Organisation | Acme | — |"));
     }
 
     @Test
-    void patchLinksAnotherOrganisationWithoutASlackMessage() {
+    void patchLinksAnotherOrganisationAndPostsTheNames() {
         Volunteer volunteer = volunteer("Jane", "Roe");
         volunteer.setOrganisation(organisationRepository.save(organisation("Acme")));
         volunteerRepository.save(volunteer);
@@ -273,7 +272,7 @@ class VolunteerEndpointTest {
         assertThat(result).hasStatusOk();
         assertThat(result).bodyJson().extractingPath("$.organisation.id").isEqualTo(initech.getId());
         assertThat(result).bodyJson().extractingPath("$.companyName").isEqualTo("Initech");
-        verifyNoInteractions(slackClient);
+        verify(slackClient).sendNotification(contains("| Organisation | Acme | Initech |"));
     }
 
     @Test
@@ -296,6 +295,7 @@ class VolunteerEndpointTest {
         assertThat(linked).hasStatusOk();
         assertThat(linked).bodyJson().extractingPath("$.organisation.id").isEqualTo(acme.getId());
         assertThat(linked).bodyJson().extractingPath("$.companyName").isEqualTo("Acme");
+        verify(slackClient).sendNotification(contains("| Organisation | — | Acme |"));
 
         assertThat(patch(volunteer.getId(), """
                 {"organisationId": null}
@@ -313,6 +313,7 @@ class VolunteerEndpointTest {
                 """);
         assertThat(cleared).hasStatusOk();
         assertThat(cleared).bodyJson().extractingPath("$.companyName").isNull();
+        verifyNoInteractions(slackClient);
     }
 
     @Test
