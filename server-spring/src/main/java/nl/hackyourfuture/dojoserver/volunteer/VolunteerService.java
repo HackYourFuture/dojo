@@ -137,8 +137,8 @@ public class VolunteerService {
         volunteer.setPronouns(merged.pronouns());
         volunteer.setRemote(merged.isRemote());
         String previousCompanyName = volunteer.getCompanyName();
-        // Only when it changes, so a volunteer without a link keeps the company's text.
-        if (!Objects.equals(merged.organisationId(), volunteer.getOrganisationId())) {
+        // Only when it is sent, so a volunteer without a link keeps the company's text.
+        if (patch.has("organisationId")) {
             volunteer.setOrganisation(requireOrganisation(merged.organisationId()));
         }
         volunteer.setJobRole(merged.jobRole());
@@ -153,13 +153,12 @@ public class VolunteerService {
         volunteer.setRolePreferences(merged.rolePreferences());
         volunteer.setNotes(merged.notes());
 
-        // The message names the companies instead of their ids, so a link to the same name is no change.
-        List<FieldChange> changes = FieldChange.between(current, merged).stream()
-                .map(change -> change.field().equals("organisationId")
-                        ? new FieldChange("companyName", previousCompanyName, volunteer.getCompanyName())
-                        : change)
-                .filter(change -> !Objects.equals(change.from(), change.to()))
-                .toList();
+        // The message names the companies instead of their ids.
+        List<FieldChange> changes = new ArrayList<>(FieldChange.between(current, merged));
+        changes.removeIf(change -> change.field().equals("organisationId"));
+        if (!Objects.equals(previousCompanyName, volunteer.getCompanyName())) {
+            changes.add(new FieldChange("companyName", previousCompanyName, volunteer.getCompanyName()));
+        }
         slackNotificationSender.volunteerUpdated(currentUser.name(), volunteer, changes);
         return VolunteerResponse.from(volunteer);
     }

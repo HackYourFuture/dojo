@@ -305,6 +305,20 @@ class VolunteerEndpointTest {
     }
 
     @Test
+    void aNullOrganisationClearsACompanyWithoutALink() {
+        Volunteer volunteer = volunteer("Jane", "Roe");
+        volunteer.setCompanyName("Acme BV");
+        volunteerRepository.save(volunteer);
+
+        MvcTestResult cleared = patch(volunteer.getId(), """
+                {"organisationId": null}
+                """);
+        assertThat(cleared).hasStatusOk();
+        assertThat(cleared).bodyJson().extractingPath("$.companyName").isNull();
+        verify(slackClient).sendNotification(contains("| Company name | Acme BV |"));
+    }
+
+    @Test
     void linkingTheOrganisationWithTheSameNameSendsNoSlackMessage() {
         Volunteer volunteer = volunteer("Jane", "Roe");
         volunteer.setCompanyName("Acme");
