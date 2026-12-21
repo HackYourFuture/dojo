@@ -1,6 +1,7 @@
 package nl.hackyourfuture.dojoserver.volunteer.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationReferenceResponse;
 import nl.hackyourfuture.dojoserver.volunteer.Volunteer;
 import nl.hackyourfuture.dojoserver.volunteer.VolunteerAssignmentType;
 import nl.hackyourfuture.dojoserver.volunteer.VolunteerExpertise;
@@ -69,6 +70,13 @@ public record VolunteerSummaryResponse(
         List<VolunteerAssignmentType> rolePreferences,
 
         @Schema(
+                description = "The organisation the volunteer works for. Null when none is linked.",
+                requiredMode = Schema.RequiredMode.REQUIRED,
+                nullable = true
+        )
+        OrganisationReferenceResponse organisation,
+
+        @Schema(
                 description = "The company the volunteer works for",
                 example = "Acme B.V.",
                 requiredMode = Schema.RequiredMode.REQUIRED,
@@ -132,6 +140,7 @@ public record VolunteerSummaryResponse(
                 volunteer.getVolunteerTypes().stream().sorted().toList(),
                 volunteer.getExpertise().stream().sorted().toList(),
                 volunteer.getRolePreferences().stream().sorted().toList(),
+                OrganisationReferenceResponse.from(volunteer.getOrganisation()),
                 volunteer.getCompanyName(),
                 volunteer.getJobRole(),
                 volunteer.getEmail(),

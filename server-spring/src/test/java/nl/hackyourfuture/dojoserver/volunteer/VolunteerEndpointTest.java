@@ -2,6 +2,7 @@ package nl.hackyourfuture.dojoserver.volunteer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
@@ -12,10 +13,14 @@ import nl.hackyourfuture.dojoserver.admin.user.UserRepository;
 import nl.hackyourfuture.dojoserver.authentication.token.TokenService;
 import nl.hackyourfuture.dojoserver.authentication.token.TokenType;
 import nl.hackyourfuture.dojoserver.filestorage.FileStorageService;
+import nl.hackyourfuture.dojoserver.partner.organisation.Organisation;
+import nl.hackyourfuture.dojoserver.partner.organisation.OrganisationRepository;
+import nl.hackyourfuture.dojoserver.partner.organisation.OrganisationStatus;
 import nl.hackyourfuture.dojoserver.shared.RandomUtils;
 import nl.hackyourfuture.dojoserver.shared.model.Gender;
 import nl.hackyourfuture.dojoserver.slack.SlackClient;
 import nl.hackyourfuture.dojoserver.volunteer.dto.VolunteerResponse;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,6 +60,8 @@ class VolunteerEndpointTest {
     @Autowired
     private VolunteerRepository volunteerRepository;
     @Autowired
+    private OrganisationRepository organisationRepository;
+    @Autowired
     private UserRepository userRepository;
     @Autowired
     private TokenService tokenService;
@@ -83,13 +90,14 @@ class VolunteerEndpointTest {
     @Test
     void createReturnsTheVolunteerWithItsIdAndPath() {
         String email = RandomUtils.generateRandomId() + "@Example.ORG";
+        Organisation acme = organisationRepository.save(organisation("Acme B.V."));
 
         MvcTestResult result = post("""
                 {"firstName": "  Jane ", "lastName": " Roe ", "gender": "NON_BINARY", "pronouns": " They/them ",
-                 "isRemote": true, "companyName": " Acme B.V. ", "jobRole": " Developer ", "email": " %s ",
+                 "isRemote": true, "organisationId": " %s ", "jobRole": " Developer ", "email": " %s ",
                  "phone": " +31612345678 ", "githubHandle": " janeroe ", "slackId": " U068AQ9G99F ",
                  "linkedinUrl": " https://linkedin.com/in/jane-roe ", "status": "ACTIVE", "notes": " Mentors. "}
-                """.formatted(email));
+                """.formatted(acme.getId(), email));
 
         assertThat(result).hasStatus(201);
         assertThat(result).bodyJson().convertTo(VolunteerResponse.class).satisfies(created -> {
@@ -100,6 +108,9 @@ class VolunteerEndpointTest {
             assertThat(created.pronouns()).isEqualTo("They/them");
             assertThat(created.isRemote()).isTrue();
             assertThat(created.companyName()).isEqualTo("Acme B.V.");
+            assertThat(created.organisation().id()).isEqualTo(acme.getId());
+            assertThat(created.organisation().name()).isEqualTo("Acme B.V.");
+            assertThat(created.organisation().profilePath()).isEqualTo(acme.getProfilePath());
             assertThat(created.jobRole()).isEqualTo("Developer");
             assertThat(created.email()).isEqualTo(email.toLowerCase(Locale.ROOT));
             assertThat(created.phone()).isEqualTo("+31612345678");
@@ -208,7 +219,7 @@ class VolunteerEndpointTest {
         volunteer.setGender(Gender.MAN);
         volunteer.setPronouns("They/them");
         volunteer.setRemote(true);
-        volunteer.setCompanyName("Acme");
+        volunteer.setOrganisation(organisationRepository.save(organisation("Acme")));
         volunteer.setJobRole("Senior Developer");
         volunteer.setPhone("+31612345678");
         volunteer.setGithubHandle("janeroe");
@@ -218,7 +229,7 @@ class VolunteerEndpointTest {
         volunteerRepository.save(volunteer);
 
         MvcTestResult result = patch(volunteer.getId(), """
-                {"status": "PAUSED", "companyName": null, "gender": "WOMAN", "isRemote": null,
+                {"status": "PAUSED", "organisationId": null, "gender": "WOMAN", "isRemote": null,
                  "notes": "Mentors on Tuesdays."}
                 """);
 
@@ -226,6 +237,7 @@ class VolunteerEndpointTest {
         assertThat(result).bodyJson().convertTo(VolunteerResponse.class).satisfies(updated -> {
             // The five keys that were sent.
             assertThat(updated.status()).isEqualTo(VolunteerStatus.PAUSED);
+            assertThat(updated.organisation()).isNull();
             assertThat(updated.companyName()).isNull();
             assertThat(updated.gender()).isEqualTo(Gender.WOMAN);
             // A null flag goes back to its default.
@@ -245,6 +257,78 @@ class VolunteerEndpointTest {
         verify(slackClient).sendNotification(contains("Volunteer updated"));
         verify(slackClient).sendNotification(contains("| Status | Active | Paused |"));
         verify(slackClient).sendNotification(contains("| Company name | Acme | — |"));
+    }
+
+    @Test
+    void patchLinksAnotherOrganisationAndPostsTheNames() {
+        Volunteer volunteer = volunteer("Jane", "Roe");
+        volunteer.setOrganisation(organisationRepository.save(organisation("Acme")));
+        volunteerRepository.save(volunteer);
+        Organisation initech = organisationRepository.save(organisation("Initech"));
+
+        MvcTestResult result = patch(volunteer.getId(), """
+                {"organisationId": "%s"}
+                """.formatted(initech.getId()));
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$.organisation.id").isEqualTo(initech.getId());
+        assertThat(result).bodyJson().extractingPath("$.companyName").isEqualTo("Initech");
+        verify(slackClient).sendNotification(contains("| Company name | Acme | Initech |"));
+    }
+
+    @Test
+    void aCompanyWithoutALinkKeepsItsTextUntilAnOrganisationIsPicked() {
+        Volunteer volunteer = volunteer("Jane", "Roe");
+        volunteer.setCompanyName("Acme BV");
+        volunteerRepository.save(volunteer);
+
+        MvcTestResult otherField = patch(volunteer.getId(), """
+                {"jobRole": "Developer"}
+                """);
+        assertThat(otherField).hasStatusOk();
+        assertThat(otherField).bodyJson().extractingPath("$.organisation").isNull();
+        assertThat(otherField).bodyJson().extractingPath("$.companyName").isEqualTo("Acme BV");
+        verify(slackClient, never()).sendNotification(contains("Company name"));
+
+        Organisation acme = organisationRepository.save(organisation("Acme"));
+        MvcTestResult linked = patch(volunteer.getId(), """
+                {"organisationId": "%s"}
+                """.formatted(acme.getId()));
+        assertThat(linked).hasStatusOk();
+        assertThat(linked).bodyJson().extractingPath("$.organisation.id").isEqualTo(acme.getId());
+        assertThat(linked).bodyJson().extractingPath("$.companyName").isEqualTo("Acme");
+        verify(slackClient).sendNotification(contains("| Company name | Acme BV | Acme |"));
+
+        assertThat(patch(volunteer.getId(), """
+                {"organisationId": null}
+                """)).bodyJson().extractingPath("$.companyName").isNull();
+    }
+
+    @Test
+    void linkingTheOrganisationWithTheSameNameSendsNoSlackMessage() {
+        Volunteer volunteer = volunteer("Jane", "Roe");
+        volunteer.setCompanyName("Acme");
+        volunteerRepository.save(volunteer);
+        Organisation acme = organisationRepository.save(organisation("Acme"));
+
+        assertThat(patch(volunteer.getId(), """
+                {"organisationId": "%s"}
+                """.formatted(acme.getId()))).bodyJson().extractingPath("$.organisation.id").isEqualTo(acme.getId());
+        verify(slackClient, never()).sendNotification(contains("Volunteer updated"));
+    }
+
+    @Test
+    void anUnknownOrganisationIsRejected() {
+        String unknown = RandomUtils.generateRandomId();
+        Volunteer volunteer = volunteerRepository.save(volunteer("Jane", "Roe"));
+
+        MvcTestResult created = post(bodyWith("organisationId", unknown));
+        assertThat(created).hasStatus(400);
+        assertThat(created).bodyJson().extractingPath("$.error")
+                .isEqualTo("The organisation with id '" + unknown + "' does not exist.");
+        assertThat(patch(volunteer.getId(), """
+                {"organisationId": "%s"}
+                """.formatted(unknown))).hasStatus(400);
     }
 
     @Test
@@ -414,7 +498,8 @@ class VolunteerEndpointTest {
     void theListCarriesTheSummaryFields() {
         Volunteer volunteer = volunteer("Jane", "Roe");
         volunteer.setPictureId("IMGface00001");
-        volunteer.setCompanyName("Acme");
+        Organisation acme = organisationRepository.save(organisation("Acme"));
+        volunteer.setOrganisation(acme);
         volunteer.setJobRole("Recruiter");
         volunteer.setGithubHandle("janeroe");
         volunteer.setSlackId("U068AQ9G99F");
@@ -436,6 +521,9 @@ class VolunteerEndpointTest {
                 .containsEntry("thumbnailUrl", volunteer.getThumbnailUrl())
                 .containsEntry("status", "ACTIVE")
                 .containsEntry("companyName", "Acme")
+                .hasEntrySatisfying("organisation", organisation -> assertThat(organisation)
+                        .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+                        .containsEntry("id", acme.getId()))
                 .containsEntry("jobRole", "Recruiter")
                 .containsEntry("email", volunteer.getEmail())
                 .containsEntry("githubHandle", "janeroe")
@@ -502,6 +590,14 @@ class VolunteerEndpointTest {
 
     private static List<Object> ids(List<Map<String, Object>> summaries) {
         return summaries.stream().map(summary -> summary.get("id")).toList();
+    }
+
+    private static Organisation organisation(String name) {
+        return Organisation.builder()
+                .id(RandomUtils.generateRandomId())
+                .name(name)
+                .status(OrganisationStatus.ACTIVE)
+                .build();
     }
 
     // The email is lower case, as the API always stores it.

@@ -1,6 +1,7 @@
 package nl.hackyourfuture.dojoserver.volunteer.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationReferenceResponse;
 import nl.hackyourfuture.dojoserver.shared.model.Gender;
 import nl.hackyourfuture.dojoserver.volunteer.Volunteer;
 import nl.hackyourfuture.dojoserver.volunteer.VolunteerAssignmentType;
@@ -85,6 +86,13 @@ public record VolunteerResponse(
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
         boolean isRemote,
+
+        @Schema(
+                description = "The organisation the volunteer works for. Null when none is linked.",
+                requiredMode = Schema.RequiredMode.REQUIRED,
+                nullable = true
+        )
+        OrganisationReferenceResponse organisation,
 
         @Schema(
                 description = "The company the volunteer works for",
@@ -189,6 +197,7 @@ public record VolunteerResponse(
                 volunteer.getGender(),
                 volunteer.getPronouns(),
                 volunteer.isRemote(),
+                OrganisationReferenceResponse.from(volunteer.getOrganisation()),
                 volunteer.getCompanyName(),
                 volunteer.getJobRole(),
                 volunteer.getEmail(),

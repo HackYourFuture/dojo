@@ -4,7 +4,10 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -13,6 +16,7 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import nl.hackyourfuture.dojoserver.partner.organisation.Organisation;
 import nl.hackyourfuture.dojoserver.picture.PictureOwner;
 import nl.hackyourfuture.dojoserver.shared.StringUtils;
 import nl.hackyourfuture.dojoserver.shared.model.Gender;
@@ -50,6 +54,12 @@ public class Volunteer implements PictureOwner {
 
     private String pronouns;
     private boolean isRemote;
+
+    // Null without a company, or while it is only known as text.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organisation_id")
+    private Organisation organisation;
+
     private String companyName;
     private String jobRole;
     private String email;
@@ -86,6 +96,21 @@ public class Volunteer implements PictureOwner {
     private Instant updatedAt;
 
     // Helper methods
+    public String getOrganisationId() {
+        return organisation == null ? null : organisation.getId();
+    }
+
+    // The organisation's name, or the text while there is no link.
+    public String getCompanyName() {
+        return organisation == null ? companyName : organisation.getName();
+    }
+
+    // Also fills the old text column.
+    public void setOrganisation(Organisation organisation) {
+        this.organisation = organisation;
+        this.companyName = organisation == null ? null : organisation.getName();
+    }
+
     public String getDisplayName() {
         return String.format("%s %s", firstName, lastName).strip();
     }

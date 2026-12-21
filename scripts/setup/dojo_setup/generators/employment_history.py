@@ -26,7 +26,7 @@ NON_TECH_ROLES = [
 ]
 
 
-def generate_employment(trainee: dict[str, Any]) -> dict[str, Any]:
+def generate_employment(trainee: dict[str, Any], organisation_ids: list[str]) -> dict[str, Any]:
     employment_type = _employment_type(trainee["jobPath"])
     is_non_tech_job = trainee["jobPath"] == "NON_TECH_JOB" and employment_type == "JOB"
     role = fake.random_element(NON_TECH_ROLES if is_non_tech_job else TECH_ROLES)
@@ -35,7 +35,7 @@ def generate_employment(trainee: dict[str, Any]) -> dict[str, Any]:
 
     return {
         "type": employment_type,
-        "companyName": fake.company(),
+        "organisationId": fake.random_element(organisation_ids),
         "role": f"{role} Intern" if employment_type == "INTERNSHIP" else role,
         "startDate": start_date,
         "endDate": None if chance(0.5) else date_after(2 * YEAR, start_date),

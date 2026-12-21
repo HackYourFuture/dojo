@@ -69,7 +69,7 @@ class GeneratedVolunteer:
         return f"{self.profile['firstName']} {self.profile['lastName']}"
 
 
-def generate_volunteer(trainee_ids: list[str]) -> GeneratedVolunteer:
+def generate_volunteer(trainee_ids: list[str], organisation_ids: list[str]) -> GeneratedVolunteer:
     gender = weighted(GENDERS)
     first_name, last_name = generate_name(weighted(NAME_ORIGINS), gender)
     profile = {
@@ -78,9 +78,9 @@ def generate_volunteer(trainee_ids: list[str]) -> GeneratedVolunteer:
         "gender": gender,
         "pronouns": PRONOUNS[gender],
         "isRemote": chance(0.1),
-        "companyName": fake.company() if chance(0.8) else None,
         "jobRole": fake.random_element(JOB_ROLES) if chance(0.9) else None,
         "email": example_email(first_name, last_name),
+        "organisationId": fake.random_element(organisation_ids) if organisation_ids and chance(0.8) else None,
         "phone": fake.numerify("+316########") if chance(0.7) else None,
         # The same placeholders as the trainees have, so the links never lead to a real person
         "githubHandle": "HackYourFuture" if chance(0.5) else None,

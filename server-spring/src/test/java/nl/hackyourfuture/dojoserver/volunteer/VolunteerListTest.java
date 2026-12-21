@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import nl.hackyourfuture.dojoserver.mentorship.Mentorship;
 import nl.hackyourfuture.dojoserver.mentorship.MentorshipRepository;
 import nl.hackyourfuture.dojoserver.mentorship.MentorshipType;
+import nl.hackyourfuture.dojoserver.partner.organisation.Organisation;
+import nl.hackyourfuture.dojoserver.partner.organisation.OrganisationRepository;
+import nl.hackyourfuture.dojoserver.partner.organisation.OrganisationStatus;
 import nl.hackyourfuture.dojoserver.shared.RandomUtils;
 import nl.hackyourfuture.dojoserver.trainee.profile.JobPath;
 import nl.hackyourfuture.dojoserver.trainee.profile.LearningStatus;
@@ -45,6 +48,8 @@ class VolunteerListTest {
     private VolunteerRepository volunteerRepository;
     @Autowired
     private TraineeRepository traineeRepository;
+    @Autowired
+    private OrganisationRepository organisationRepository;
     @Autowired
     private MentorshipRepository mentorshipRepository;
 
@@ -188,6 +193,22 @@ class VolunteerListTest {
     }
 
     @Test
+    void theCompanyIsTheLinkedOrganisationOrElseItsText() {
+        // Renamed after the volunteer was linked, so only the organisation has the new name.
+        Organisation organisation = organisationRepository.save(organisation("Oldco"));
+        annabel.setOrganisation(organisation);
+        organisation.setName(RandomUtils.generateRandomId());
+        bob.setCompanyName(RandomUtils.generateRandomId());
+
+        ids("?q=" + organisation.getName()).containsExactly(annabel.getId());
+        ids("?q=" + bob.getCompanyName()).containsExactly(bob.getId());
+
+        String[] lines = csv(export(seeded + "&status=ACTIVE&status=PAUSED")).split("\r\n");
+        assertThat(lines[1]).startsWith("Annabel,").contains(",No," + organisation.getName() + ",");
+        assertThat(lines[2]).startsWith("Bob,").contains(",No," + bob.getCompanyName() + ",");
+    }
+
+    @Test
     void theExportAppliesTheFilters() {
         mentorshipRepository.save(mentorship(annabel, traineeRepository.save(trainee()), null));
 
@@ -225,6 +246,14 @@ class VolunteerListTest {
                 .volunteerTypes(types)
                 .expertise(expertise)
                 .rolePreferences(rolePreferences)
+                .build();
+    }
+
+    private static Organisation organisation(String name) {
+        return Organisation.builder()
+                .id(RandomUtils.generateRandomId())
+                .name(name)
+                .status(OrganisationStatus.ACTIVE)
                 .build();
     }
 

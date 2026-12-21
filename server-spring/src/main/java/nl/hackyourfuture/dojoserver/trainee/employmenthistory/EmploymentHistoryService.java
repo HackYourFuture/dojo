@@ -2,6 +2,8 @@ package nl.hackyourfuture.dojoserver.trainee.employmenthistory;
 
 import lombok.RequiredArgsConstructor;
 import nl.hackyourfuture.dojoserver.authentication.AuthenticatedUser;
+import nl.hackyourfuture.dojoserver.partner.organisation.Organisation;
+import nl.hackyourfuture.dojoserver.partner.organisation.OrganisationRepository;
 import nl.hackyourfuture.dojoserver.shared.RandomUtils;
 import nl.hackyourfuture.dojoserver.shared.exception.DojoBadRequestException;
 import nl.hackyourfuture.dojoserver.shared.exception.DojoNotFoundException;
@@ -23,6 +25,7 @@ import java.util.stream.Collectors;
 public class EmploymentHistoryService {
     private final EmploymentHistoryRepository employmentHistoryRepository;
     private final TraineeRepository traineeRepository;
+    private final OrganisationRepository organisationRepository;
     private final SlackNotificationSender slackNotificationSender;
 
     @Transactional(readOnly = true)
@@ -51,7 +54,6 @@ public class EmploymentHistoryService {
                 .id(RandomUtils.generateRandomId())
                 .traineeId(traineeId)
                 .type(request.type())
-                .companyName(request.companyName())
                 .role(request.role())
                 .startDate(request.startDate())
                 .endDate(request.endDate())
@@ -59,6 +61,7 @@ public class EmploymentHistoryService {
                 .feeAmount(request.feeAmount())
                 .comments(request.comments())
                 .build();
+        newRecord.setOrganisation(requireOrganisation(request.organisationId()));
 
         EmploymentHistory created = employmentHistoryRepository.save(newRecord);
         slackNotificationSender.traineeEmploymentHistoryCreated(currentUser.name(), trainee, created);
@@ -72,7 +75,7 @@ public class EmploymentHistoryService {
         validateDates(request);
 
         employmentHistory.setType(request.type());
-        employmentHistory.setCompanyName(request.companyName());
+        employmentHistory.setOrganisation(requireOrganisation(request.organisationId()));
         employmentHistory.setRole(request.role());
         employmentHistory.setStartDate(request.startDate());
         employmentHistory.setEndDate(request.endDate());
@@ -92,6 +95,11 @@ public class EmploymentHistoryService {
     private Trainee requireTrainee(String traineeId) {
         return traineeRepository.findById(traineeId)
                 .orElseThrow(() -> new DojoNotFoundException("Trainee", traineeId));
+    }
+
+    private Organisation requireOrganisation(String organisationId) {
+        return organisationRepository.findById(organisationId).orElseThrow(() -> new DojoBadRequestException(
+                "The organisation with id '" + organisationId + "' does not exist."));
     }
 
     private EmploymentHistory findEmploymentHistory(String traineeId, String id) {

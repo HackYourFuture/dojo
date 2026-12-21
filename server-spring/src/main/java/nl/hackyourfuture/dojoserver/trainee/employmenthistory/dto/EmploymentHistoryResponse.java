@@ -1,6 +1,7 @@
 package nl.hackyourfuture.dojoserver.trainee.employmenthistory.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationReferenceResponse;
 import nl.hackyourfuture.dojoserver.trainee.employmenthistory.EmploymentHistory;
 import nl.hackyourfuture.dojoserver.trainee.employmenthistory.EmploymentType;
 
@@ -22,6 +23,13 @@ public record EmploymentHistoryResponse(
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
         EmploymentType type,
+
+        @Schema(
+                description = "The organisation that employs the trainee. Null while only the company name is known.",
+                requiredMode = Schema.RequiredMode.REQUIRED,
+                nullable = true
+        )
+        OrganisationReferenceResponse organisation,
 
         @Schema(
                 description = "The name of the employer",
@@ -79,6 +87,7 @@ public record EmploymentHistoryResponse(
         return new EmploymentHistoryResponse(
                 employmentHistory.getId(),
                 employmentHistory.getType(),
+                OrganisationReferenceResponse.from(employmentHistory.getOrganisation()),
                 employmentHistory.getCompanyName(),
                 employmentHistory.getRole(),
                 employmentHistory.getStartDate(),
