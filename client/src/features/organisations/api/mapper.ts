@@ -1,10 +1,17 @@
 import {
   CreateOrganisationRequest,
+  OrganisationReferenceResponse,
   OrganisationResponse,
   OrganisationSummaryResponse,
   UpdateOrganisationRequest,
 } from './types';
-import { NewOrganisation, Organisation, OrganisationChanges, OrganisationSummary } from '../Organisation';
+import {
+  NewOrganisation,
+  Organisation,
+  OrganisationChanges,
+  OrganisationReference,
+  OrganisationSummary,
+} from '../Organisation';
 
 import { blankFieldsToNull } from '../../../data/text';
 import { mapCityToDomain } from '../../geo/api/mapper';
@@ -33,6 +40,17 @@ export const mapOrganisationToDomain = (organisation: OrganisationResponse): Org
     ...mapOrganisationSummaryToDomain(organisation),
     pictureUrl: organisation.pictureUrl,
     notes: organisation.notes,
+  };
+};
+
+export const mapOrganisationReferenceToDomain = (
+  organisation: OrganisationReferenceResponse
+): OrganisationReference => {
+  return {
+    id: organisation.id,
+    name: organisation.name,
+    profilePath: organisation.profilePath,
+    thumbnailUrl: organisation.thumbnailUrl,
   };
 };
 

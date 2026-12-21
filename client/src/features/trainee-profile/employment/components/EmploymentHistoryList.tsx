@@ -1,10 +1,11 @@
-import { Box, Chip, List, ListItem, Stack, Typography } from '@mui/material';
+import { Box, Chip, Link, List, ListItem, Stack, Typography } from '@mui/material';
 import { EmploymentHistory, EmploymentType } from '../models/employment-history';
 
 import CheckIcon from '@mui/icons-material/Check';
 import { ListItemActions } from '../../../../components/ListItemActions';
 import MarkdownText from '../../../../components/markdown/MarkdownText';
 import React from 'react';
+import { Link as RouterLink } from 'react-router';
 import { formatDateForDisplay } from '../../../../data/dates';
 import { formatTextToFriendly } from '../../../../data/text';
 
@@ -18,7 +19,7 @@ interface EmploymentHistoryListItemProps {
 
 /** One job or internship: the company and role, then the type, dates and fee, and the comments. */
 const EmploymentHistoryListItem = ({ employment, onEdit, onDelete }: EmploymentHistoryListItemProps) => {
-  const { companyName, role, type, startDate, endDate, feeCollected, feeAmount, comments } = employment;
+  const { organisation, companyName, role, type, startDate, endDate, feeCollected, feeAmount, comments } = employment;
 
   return (
     <ListItem alignItems="flex-start" disablePadding>
@@ -33,7 +34,15 @@ const EmploymentHistoryListItem = ({ employment, onEdit, onDelete }: EmploymentH
             overflowWrap: 'anywhere',
           }}
         >
-          <Typography sx={{ fontWeight: 'bold' }}>{companyName}</Typography>
+          <Typography sx={{ fontWeight: 'bold' }}>
+            {organisation ? (
+              <Link component={RouterLink} to={organisation.profilePath} color="textPrimary" underline="hover">
+                {companyName}
+              </Link>
+            ) : (
+              companyName
+            )}
+          </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             {role}
           </Typography>

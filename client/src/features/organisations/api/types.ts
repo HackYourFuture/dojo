@@ -26,6 +26,14 @@ export interface OrganisationResponse extends OrganisationSummaryResponse {
   notes: string | null;
 }
 
+// An organisation, as the API embeds it in another record.
+export interface OrganisationReferenceResponse {
+  id: string;
+  name: string;
+  profilePath: string;
+  thumbnailUrl: string | null;
+}
+
 // A merge patch: every field that is sent is stored, and null clears it. The city and the responsibles are sent as
 // their ids.
 export type UpdateOrganisationRequest = {

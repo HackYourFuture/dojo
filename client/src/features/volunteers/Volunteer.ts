@@ -1,4 +1,5 @@
 import { Gender } from '../../data/types/Person';
+import { OrganisationReference } from '../organisations/Organisation';
 import { VolunteerAssignmentType } from './VolunteerAssignmentType';
 import { VolunteerExpertise } from './VolunteerExpertise';
 import { VolunteerStatus } from './VolunteerStatus';
@@ -20,6 +21,9 @@ export interface VolunteerSummary {
   profilePath: string;
   thumbnailUrl: string | null;
   status: VolunteerStatus;
+  // The company the volunteer works for.
+  organisation: OrganisationReference | null;
+  // The organisation's name, or the old text while there is no link.
   companyName: string | null;
   jobRole: string | null;
   email: string;
@@ -55,7 +59,7 @@ export const EDITABLE_VOLUNTEER_FIELDS = [
   'volunteerTypes',
   'expertise',
   'rolePreferences',
-  'companyName',
+  'organisation',
   'jobRole',
   'email',
   'phone',

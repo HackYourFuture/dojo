@@ -1,7 +1,8 @@
-import { Avatar, Box, Stack, Typography } from '@mui/material';
+import { Avatar, Box, Link, Stack, Typography } from '@mui/material';
 
 import { EditableProfilePicture } from '../../profile-picture/components/EditableProfilePicture';
 import { ReactNode } from 'react';
+import { Link as RouterLink } from 'react-router';
 import { SocialLinks } from '../../../components/profile/SocialLinks';
 import { Volunteer } from '../Volunteer';
 import { VolunteerStatusChip } from '../components/VolunteerStatusChip';
@@ -17,9 +18,7 @@ interface VolunteerHeaderProps {
 
 /** The volunteer's picture, name, status, work and social links above the profile tabs, as they are saved. */
 const VolunteerHeader = ({ volunteer, children }: VolunteerHeaderProps) => {
-  const { pronouns, slackId, githubHandle, linkedinUrl } = volunteer;
-  // Like "Senior Developer at Acme B.V.", or just the one that is filled in.
-  const work = [volunteer.jobRole, volunteer.companyName].filter(Boolean).join(' at ');
+  const { pronouns, jobRole, organisation, companyName, slackId, githubHandle, linkedinUrl } = volunteer;
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
@@ -46,9 +45,18 @@ const VolunteerHeader = ({ volunteer, children }: VolunteerHeaderProps) => {
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
           <VolunteerStatusChip status={volunteer.status} />
-          {work && (
+          {/* Like "Senior Developer at Acme B.V.", or just the one that is filled in. */}
+          {(jobRole || companyName) && (
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-              {work}
+              {jobRole}
+              {jobRole && companyName && ' at '}
+              {organisation ? (
+                <Link component={RouterLink} to={organisation.profilePath} color="inherit" underline="hover">
+                  {companyName}
+                </Link>
+              ) : (
+                companyName
+              )}
             </Typography>
           )}
         </Box>

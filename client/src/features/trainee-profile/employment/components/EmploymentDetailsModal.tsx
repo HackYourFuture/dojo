@@ -21,6 +21,7 @@ import {
 } from '@mui/material';
 import { FormDateField } from '../../../../components/FormDateField';
 import { MarkdownField } from '../../../../components/markdown/MarkdownField';
+import { OrganisationAutocomplete } from '../../../organisations/components/OrganisationAutocomplete';
 import { today } from '../../../../data/dates';
 
 interface EmploymentDetailsModalProps {
@@ -53,6 +54,7 @@ export const EmploymentDetailsModal = ({
   const [employmentFields, setEmploymentFields] = useState<EmploymentHistory>({
     id: initialEmployment?.id || '',
     type: initialEmployment?.type || '',
+    organisation: initialEmployment?.organisation ?? null,
     companyName: initialEmployment?.companyName || '',
     role: initialEmployment?.role || '',
     startDate: initialEmployment?.startDate || today(),
@@ -64,7 +66,7 @@ export const EmploymentDetailsModal = ({
 
   const [requiredFieldError, setRequiredFieldError] = useState({
     type: false,
-    companyName: false,
+    organisation: false,
     role: false,
     startDate: false,
     feeAmount: false,
@@ -109,7 +111,7 @@ export const EmploymentDetailsModal = ({
   const onConfirm = async () => {
     const newErrors = {
       type: !employmentFields.type,
-      companyName: !employmentFields.companyName,
+      organisation: !employmentFields.organisation,
       role: !employmentFields.role,
       startDate: !employmentFields.startDate,
       feeAmount: employmentFields.feeCollected && (!employmentFields.feeAmount || employmentFields.feeAmount <= 0),
@@ -152,21 +154,22 @@ export const EmploymentDetailsModal = ({
           </Typography>
           <Box sx={{ display: 'flex', flexDirection: 'row', gap: 2 }}>
             <FormControl fullWidth>
-              <TextField
+              <OrganisationAutocomplete
                 required
                 disabled={isLoading}
-                id="companyName"
-                name="companyName"
                 label="Company name"
-                type="text"
-                placeholder="HackYourFuture"
-                value={employmentFields.companyName}
-                slotProps={{ inputLabel: { shrink: true } }}
-                error={requiredFieldError.companyName}
-                onChange={handleEmploymentChange}
-                fullWidth
+                // The old text shows which one to pick.
+                placeholder={employmentFields.companyName || 'HackYourFuture'}
+                value={employmentFields.organisation}
+                error={requiredFieldError.organisation ? 'Company name is required' : undefined}
+                onChange={(organisation) =>
+                  setEmploymentFields((prevEmployment) => ({
+                    ...prevEmployment,
+                    organisation,
+                    companyName: organisation?.name ?? '',
+                  }))
+                }
               />
-              {requiredFieldError.companyName && <FormHelperText error>Company name is required</FormHelperText>}
             </FormControl>
             <FormControl fullWidth>
               <InputLabel htmlFor="employmentType" error={requiredFieldError.type}>

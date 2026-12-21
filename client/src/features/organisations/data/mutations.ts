@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { organisationKeys } from './keys';
 import { searchKeys } from '../../search/data/keys';
+import { volunteerKeys } from '../../volunteers/data/keys';
 
 /** Hook to save the edited fields of an organisation profile. */
 export const useUpdateOrganisation = (organisationId: string) => {
@@ -11,8 +12,12 @@ export const useUpdateOrganisation = (organisationId: string) => {
 
   return useMutation({
     mutationFn: (changes: OrganisationChanges) => updateOrganisation(organisationId, changes),
-    // The response is the saved organisation, so the profile shows it without loading it again.
-    onSuccess: (organisation) => queryClient.setQueryData(organisationKeys.details(organisationId), organisation),
+    onSuccess: (organisation) => {
+      // The response is the saved organisation, so the profile shows it without loading it again.
+      queryClient.setQueryData(organisationKeys.details(organisationId), organisation);
+      // Volunteer profiles show the organisation's name, and do not reload on their own.
+      queryClient.removeQueries({ queryKey: volunteerKeys.allDetails() });
+    },
   });
 };
 

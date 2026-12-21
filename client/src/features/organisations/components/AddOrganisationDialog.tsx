@@ -1,5 +1,5 @@
 import { ChangeEvent, useState } from 'react';
-import { NewOrganisation, OrganisationStatus } from '../Organisation';
+import { NewOrganisation, Organisation, OrganisationStatus } from '../Organisation';
 import { SelectChangeEvent, Stack, TextField } from '@mui/material';
 
 import { City } from '../../geo/models/city';
@@ -9,11 +9,13 @@ import { FormDialog } from '../../../components/FormDialog';
 import { nameValidationError } from '../../../data/text';
 import { organisationStatusOptions } from '../utils/organisationStatus';
 import { useCreateOrganisation } from '../data/mutations';
-import { useNavigate } from 'react-router';
 
 interface AddOrganisationDialogProps {
   isOpen: boolean;
+  // What the form starts with, instead of empty fields.
+  initialValues?: Partial<NewOrganisation>;
   handleClose: () => void;
+  onCreated: (organisation: Organisation) => void;
 }
 
 const INITIAL_STATE: NewOrganisation = {
@@ -24,12 +26,16 @@ const INITIAL_STATE: NewOrganisation = {
   linkedinUrl: '',
 };
 
-/** The dialog to add an organisation, which opens the profile of the new organisation. */
-export const AddOrganisationDialog = ({ isOpen, handleClose }: AddOrganisationDialogProps) => {
-  const navigate = useNavigate();
+/** The dialog to add an organisation. */
+export const AddOrganisationDialog = ({
+  isOpen,
+  initialValues,
+  handleClose,
+  onCreated,
+}: AddOrganisationDialogProps) => {
   const { mutate: createOrganisation, isPending, error: submitError, reset } = useCreateOrganisation();
 
-  const [formState, setFormState] = useState<NewOrganisation>(INITIAL_STATE);
+  const [formState, setFormState] = useState<NewOrganisation>({ ...INITIAL_STATE, ...initialValues });
   const [nameError, setNameError] = useState<string | null>(null);
 
   // Also forgets the error of the last attempt, so it is not shown the next time the dialog opens.
@@ -67,7 +73,7 @@ export const AddOrganisationDialog = ({ isOpen, handleClose }: AddOrganisationDi
     createOrganisation(formState, {
       onSuccess: (organisation) => {
         onClose();
-        navigate(organisation.profilePath);
+        onCreated(organisation);
       },
     });
   };
@@ -96,7 +102,7 @@ export const AddOrganisationDialog = ({ isOpen, handleClose }: AddOrganisationDi
       />
       <Stack direction="row" spacing={2}>
         <DropdownSelect
-          id="status"
+          id="organisationStatus"
           name="status"
           label="Status"
           options={organisationStatusOptions}

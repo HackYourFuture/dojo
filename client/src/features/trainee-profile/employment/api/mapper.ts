@@ -1,12 +1,14 @@
 import { EmploymentHistoryRequest, EmploymentHistoryResponse } from './types';
 
 import { EmploymentHistory } from '../models/employment-history';
+import { mapOrganisationReferenceToDomain } from '../../../organisations/api/mapper';
 import { toISODateString } from '../../../../data/dates';
 
 export const mapEmploymentHistoryToDomain = (employment: EmploymentHistoryResponse): EmploymentHistory => {
   return {
     id: employment.id,
     type: employment.type,
+    organisation: employment.organisation ? mapOrganisationReferenceToDomain(employment.organisation) : null,
     companyName: employment.companyName,
     role: employment.role,
     startDate: new Date(employment.startDate),
@@ -20,7 +22,7 @@ export const mapEmploymentHistoryToDomain = (employment: EmploymentHistoryRespon
 export const mapDomainToEmploymentHistoryRequest = (employment: EmploymentHistory): EmploymentHistoryRequest => {
   return {
     type: employment.type,
-    companyName: employment.companyName,
+    organisationId: employment.organisation?.id ?? null,
     role: employment.role,
     startDate: toISODateString(employment.startDate),
     endDate: employment.endDate ? toISODateString(employment.endDate) : null,

@@ -6,13 +6,15 @@ import { VolunteerStatus, volunteerStatusLabels } from '../VolunteerStatus';
 import { VolunteerType, volunteerTypeLabels } from '../VolunteerType';
 import { genderOptions, pronounOptions } from '../../../data/types/Person';
 
+import { OrganisationAutocomplete } from '../../organisations/components/OrganisationAutocomplete';
 import { ProfileMultiSelect } from '../../../components/profile/ProfileMultiSelect';
 import { ProfileNotes } from '../../../components/profile/ProfileNotes';
 import { ProfileSelect } from '../../../components/profile/ProfileSelect';
 import { ProfileTextField } from '../../../components/profile/ProfileTextField';
 import { ProfileValue } from '../../../components/profile/ProfileValue';
-import { PROFILE_FIELD_WIDTH } from '../../../components/profile/fieldStyles';
-import { Box, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
+import { PROFILE_FIELD_WIDTH, profileInputStyle } from '../../../components/profile/fieldStyles';
+import { Box, Checkbox, FormControlLabel, Link, Stack, Typography } from '@mui/material';
+import { Link as RouterLink } from 'react-router';
 import { Volunteer } from '../Volunteer';
 import { VolunteerAssignments } from '../assignments/VolunteerAssignments';
 import { createFieldChangeHandlers } from '../../../components/profile/fieldChangeHandlers';
@@ -156,15 +158,37 @@ const VolunteerInfo = ({ volunteer, setVolunteer, isEditing }: VolunteerInfoProp
 
       <ProfileSection title="Work">
         <FieldRow>
-          <ProfileTextField
-            name="companyName"
-            label="Company"
-            placeholder="Acme B.V."
-            value={volunteer.companyName}
-            isEditing={isEditing}
-            onChange={handleTextChange}
-            sx={doubleFieldStyle}
-          />
+          {isEditing ? (
+            <OrganisationAutocomplete
+              label="Company"
+              size="small"
+              // The old text shows which one to pick.
+              placeholder={volunteer.companyName ?? 'Acme B.V.'}
+              value={volunteer.organisation}
+              onChange={(organisation) =>
+                setVolunteer((prevVolunteer) => ({
+                  ...prevVolunteer,
+                  organisation,
+                  companyName: organisation?.name ?? null,
+                }))
+              }
+              sx={{ ...profileInputStyle, ...doubleFieldStyle }}
+            />
+          ) : (
+            <ProfileValue
+              label="Company"
+              value={
+                volunteer.organisation ? (
+                  <Link component={RouterLink} to={volunteer.organisation.profilePath} color="textPrimary">
+                    {volunteer.companyName}
+                  </Link>
+                ) : (
+                  volunteer.companyName
+                )
+              }
+              sx={doubleFieldStyle}
+            />
+          )}
           <ProfileTextField
             name="jobRole"
             label="Job role"
