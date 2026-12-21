@@ -256,11 +256,11 @@ class VolunteerEndpointTest {
         });
         verify(slackClient).sendNotification(contains("Volunteer updated"));
         verify(slackClient).sendNotification(contains("| Status | Active | Paused |"));
-        verify(slackClient).sendNotification(contains("| Company name | Acme | — |"));
+        verify(slackClient, never()).sendNotification(contains("Organisation id"));
     }
 
     @Test
-    void patchLinksAnotherOrganisationAndPostsTheNames() {
+    void patchLinksAnotherOrganisationWithoutASlackMessage() {
         Volunteer volunteer = volunteer("Jane", "Roe");
         volunteer.setOrganisation(organisationRepository.save(organisation("Acme")));
         volunteerRepository.save(volunteer);
@@ -273,7 +273,7 @@ class VolunteerEndpointTest {
         assertThat(result).hasStatusOk();
         assertThat(result).bodyJson().extractingPath("$.organisation.id").isEqualTo(initech.getId());
         assertThat(result).bodyJson().extractingPath("$.companyName").isEqualTo("Initech");
-        verify(slackClient).sendNotification(contains("| Company name | Acme | Initech |"));
+        verifyNoInteractions(slackClient);
     }
 
     @Test
@@ -288,7 +288,6 @@ class VolunteerEndpointTest {
         assertThat(otherField).hasStatusOk();
         assertThat(otherField).bodyJson().extractingPath("$.organisation").isNull();
         assertThat(otherField).bodyJson().extractingPath("$.companyName").isEqualTo("Acme BV");
-        verify(slackClient, never()).sendNotification(contains("Company name"));
 
         Organisation acme = organisationRepository.save(organisation("Acme"));
         MvcTestResult linked = patch(volunteer.getId(), """
@@ -297,7 +296,6 @@ class VolunteerEndpointTest {
         assertThat(linked).hasStatusOk();
         assertThat(linked).bodyJson().extractingPath("$.organisation.id").isEqualTo(acme.getId());
         assertThat(linked).bodyJson().extractingPath("$.companyName").isEqualTo("Acme");
-        verify(slackClient).sendNotification(contains("| Company name | Acme BV | Acme |"));
 
         assertThat(patch(volunteer.getId(), """
                 {"organisationId": null}
@@ -315,20 +313,6 @@ class VolunteerEndpointTest {
                 """);
         assertThat(cleared).hasStatusOk();
         assertThat(cleared).bodyJson().extractingPath("$.companyName").isNull();
-        verify(slackClient).sendNotification(contains("| Company name | Acme BV |"));
-    }
-
-    @Test
-    void linkingTheOrganisationWithTheSameNameSendsNoSlackMessage() {
-        Volunteer volunteer = volunteer("Jane", "Roe");
-        volunteer.setCompanyName("Acme");
-        volunteerRepository.save(volunteer);
-        Organisation acme = organisationRepository.save(organisation("Acme"));
-
-        assertThat(patch(volunteer.getId(), """
-                {"organisationId": "%s"}
-                """.formatted(acme.getId()))).bodyJson().extractingPath("$.organisation.id").isEqualTo(acme.getId());
-        verify(slackClient, never()).sendNotification(contains("Volunteer updated"));
     }
 
     @Test

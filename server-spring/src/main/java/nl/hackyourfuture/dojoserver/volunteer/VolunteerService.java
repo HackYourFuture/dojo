@@ -39,7 +39,6 @@ import tools.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 @Service
@@ -136,7 +135,6 @@ public class VolunteerService {
         volunteer.setGender(merged.gender());
         volunteer.setPronouns(merged.pronouns());
         volunteer.setRemote(merged.isRemote());
-        String previousCompanyName = volunteer.getCompanyName();
         // Only when it is sent, so a volunteer without a link keeps the company's text.
         if (patch.has("organisationId")) {
             volunteer.setOrganisation(requireOrganisation(merged.organisationId()));
@@ -153,12 +151,10 @@ public class VolunteerService {
         volunteer.setRolePreferences(merged.rolePreferences());
         volunteer.setNotes(merged.notes());
 
-        // The message names the companies instead of their ids.
-        List<FieldChange> changes = new ArrayList<>(FieldChange.between(current, merged));
-        changes.removeIf(change -> change.field().equals("organisationId"));
-        if (!Objects.equals(previousCompanyName, volunteer.getCompanyName())) {
-            changes.add(new FieldChange("companyName", previousCompanyName, volunteer.getCompanyName()));
-        }
+        // Slack does not report a changed organisation.
+        List<FieldChange> changes = FieldChange.between(current, merged).stream()
+                .filter(change -> !change.field().equals("organisationId"))
+                .toList();
         slackNotificationSender.volunteerUpdated(currentUser.name(), volunteer, changes);
         return VolunteerResponse.from(volunteer);
     }
