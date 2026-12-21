@@ -28,18 +28,19 @@ class GeneratedTrainee:
         return f"{self.profile['firstName']} {self.profile['lastName']}"
 
 
-def generate_trainee() -> GeneratedTrainee:
+def generate_trainee(organisation_ids: list[str]) -> GeneratedTrainee:
     profile = generate_profile()
     return GeneratedTrainee(
         profile=profile,
         portrait_url=generate_portrait_url(profile["gender"]),
         assessments=[generate_assessment(profile) for _ in range(fake.random_int(0, 7))],
         interactions=[generate_trainee_interaction(profile) for _ in range(fake.random_int(0, 20))],
-        employment_history=_employment_history(profile),
+        employment_history=_employment_history(profile, organisation_ids),
     )
 
 
-def _employment_history(profile: dict[str, Any]) -> list[dict[str, Any]]:
-    if profile["jobPath"] not in EMPLOYED_JOB_PATHS:
+def _employment_history(profile: dict[str, Any], organisation_ids: list[str]) -> list[dict[str, Any]]:
+    # Every job is at an organisation, so without any there are no jobs
+    if profile["jobPath"] not in EMPLOYED_JOB_PATHS or not organisation_ids:
         return []
-    return [generate_employment(profile) for _ in range(fake.random_int(0, 3))]
+    return [generate_employment(profile, organisation_ids) for _ in range(fake.random_int(0, 3))]

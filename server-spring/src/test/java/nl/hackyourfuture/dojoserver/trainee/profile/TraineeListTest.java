@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import nl.hackyourfuture.dojoserver.geo.City;
 import nl.hackyourfuture.dojoserver.geo.CityRepository;
+import nl.hackyourfuture.dojoserver.partner.organisation.Organisation;
+import nl.hackyourfuture.dojoserver.partner.organisation.OrganisationRepository;
+import nl.hackyourfuture.dojoserver.partner.organisation.OrganisationStatus;
 import nl.hackyourfuture.dojoserver.shared.RandomUtils;
 import nl.hackyourfuture.dojoserver.trainee.assessment.Assessment;
 import nl.hackyourfuture.dojoserver.trainee.assessment.AssessmentRepository;
@@ -55,6 +58,8 @@ public class TraineeListTest {
     private CityRepository cityRepository;
     @Autowired
     private EmploymentHistoryRepository employmentHistoryRepository;
+    @Autowired
+    private OrganisationRepository organisationRepository;
 
     private Trainee earlier;
     private Trainee later;
@@ -378,6 +383,21 @@ public class TraineeListTest {
         assertThat(lines[2]).startsWith(earlier.getId() + ",Ann,Earlier,")
                 .endsWith(",Internship,Oldco,Intern,2024-01-01,2024-06-30,No,,");
         assertThat(file).doesNotContain(later.getId());
+    }
+
+    @Test
+    void theEmploymentExportNamesTheLinkedOrganisation() {
+        Organisation organisation = organisationRepository.save(Organisation.builder()
+                .id(RandomUtils.generateRandomId())
+                .name("Acme")
+                .status(OrganisationStatus.ACTIVE)
+                .build());
+        EmploymentHistory job = job(earlier, "Acme BV", LocalDate.of(2025, 1, 1)).build();
+        job.setOrganisation(organisation);
+        employmentHistoryRepository.save(job);
+        organisation.setName("Renamed");
+
+        assertThat(csv(exportEmploymentHistory(SEEDED_COHORTS)).split("\r\n")[1]).contains(",Job,Renamed,Developer,");
     }
 
     @Test

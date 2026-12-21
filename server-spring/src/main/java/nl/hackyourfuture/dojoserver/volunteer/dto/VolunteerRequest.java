@@ -39,9 +39,8 @@ public record VolunteerRequest(
                 example = "false")
         Boolean isRemote,
 
-        @Size(min = 2, max = 200)
-        @Schema(description = "The company the volunteer works for.", example = "Acme B.V.")
-        String companyName,
+        @Schema(description = "ID of the organisation the volunteer works for.", example = "Xk2pQ9rTbW")
+        String organisationId,
 
         @Size(min = 2, max = 100)
         @Schema(description = "The volunteer's job role at their company.", example = "Senior Developer")
@@ -97,7 +96,7 @@ public record VolunteerRequest(
         lastName = lastName == null ? null : lastName.strip();
         pronouns = pronouns == null ? null : pronouns.strip();
         isRemote = Boolean.TRUE.equals(isRemote);
-        companyName = companyName == null ? null : companyName.strip();
+        organisationId = organisationId == null ? null : organisationId.strip();
         jobRole = jobRole == null ? null : jobRole.strip();
         email = email == null ? null : email.strip().toLowerCase(Locale.ROOT);
         phone = phone == null ? null : phone.strip();
@@ -117,7 +116,7 @@ public record VolunteerRequest(
                 volunteer.getGender(),
                 volunteer.getPronouns(),
                 volunteer.isRemote(),
-                volunteer.getCompanyName(),
+                volunteer.getOrganisationId(),
                 volunteer.getJobRole(),
                 volunteer.getEmail(),
                 volunteer.getPhone(),

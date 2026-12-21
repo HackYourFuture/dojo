@@ -18,9 +18,8 @@ public record EmploymentHistoryRequest(
         EmploymentType type,
 
         @NotBlank
-        @Size(min = 2, max = 100)
-        @Schema(description = "The name of the employer.", example = "HackYourFuture")
-        String companyName,
+        @Schema(description = "ID of the organisation that employs the trainee.", example = "Xk2pQ9rTbW")
+        String organisationId,
 
         @NotBlank
         @Size(min = 2, max = 100)
@@ -50,7 +49,7 @@ public record EmploymentHistoryRequest(
 ) {
 
     public EmploymentHistoryRequest {
-        companyName = companyName == null ? null : companyName.strip();
+        organisationId = organisationId == null ? null : organisationId.strip();
         role = role == null ? null : role.strip();
         comments = comments == null ? null : comments.strip();
     }

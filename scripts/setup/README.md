@@ -4,10 +4,11 @@
 Fills a local Dojo environment with dummy data for development and testing:
 
 - A test user with the API token `DOJOTEST`
-- Trainees with profile pictures, assessments, interactions and employment history
-- Volunteers with profile pictures, types, expertise, role preferences, interactions, assignments and
-  mentorships with the trainees of the same run, each with its check-ins
 - Partner organisations with logos, partnership types, responsibles, contact persons and interactions
+- Trainees with profile pictures, assessments, interactions and employment history at those organisations
+- Volunteers with profile pictures, types, expertise, role preferences, one of those organisations as their
+  company, interactions, assignments and mentorships with the trainees of the same run, each with its
+  check-ins
 - The countries and Dutch cities from `dojo_setup/geo-data`, which are real data, not dummy data
 
 The Dutch cities are the official places of residence (CBS woonplaatsen). Their names and
@@ -51,14 +52,15 @@ The script walks through eight steps:
 3. **Dojo API**: checks that the server is reachable and accepts the token.
 4. **Options**: asks how many trainees (500 by default), volunteers (300 by default) and
    organisations (200 by default) to generate. Enter 0 to skip any of them.
-5. **Trainees**: generates the trainees and sends them to the API.
-6. **Volunteers**: generates the volunteers and sends them to the API. Their portraits come from the
-   same collection as the trainees' pictures. Each volunteer mentors up to three of the trainees from
-   step 5, so with 0 trainees there are no mentorships.
-7. **Organisations**: generates the organisations and sends them to the API. Logos are abstract
+5. **Organisations**: generates the organisations and sends them to the API. Logos are abstract
    images drawn by Faker, which is why the script needs Pillow. The responsibles are picked from
-   the active users in the database, so the organisations only repeat on a database with the same
-   users.
+   the active users in the database, so the organisations only repeat on a database with the same users.
+6. **Trainees**: generates the trainees and sends them to the API. Their jobs are at the organisations
+   from step 5, so with 0 organisations there is no employment history.
+7. **Volunteers**: generates the volunteers and sends them to the API. Their portraits come from the
+   same collection as the trainees' pictures. Most work at one of the organisations from step 5, so with
+   0 organisations they have no company. Each volunteer mentors up to three of the trainees from step 6,
+   so with 0 trainees there are no mentorships.
 8. **Summary**: shows what was created.
 
 Since the data is always the same, running the script again on a filled database rejects the

@@ -3,6 +3,7 @@ package nl.hackyourfuture.dojoserver.partner.organisation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 
 import com.jayway.jsonpath.JsonPath;
@@ -19,6 +20,17 @@ import nl.hackyourfuture.dojoserver.partner.contactperson.ContactPersonRepositor
 import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationResponse;
 import nl.hackyourfuture.dojoserver.shared.RandomUtils;
 import nl.hackyourfuture.dojoserver.slack.SlackClient;
+import nl.hackyourfuture.dojoserver.trainee.employmenthistory.EmploymentHistory;
+import nl.hackyourfuture.dojoserver.trainee.employmenthistory.EmploymentHistoryRepository;
+import nl.hackyourfuture.dojoserver.trainee.employmenthistory.EmploymentType;
+import nl.hackyourfuture.dojoserver.trainee.profile.JobPath;
+import nl.hackyourfuture.dojoserver.trainee.profile.LearningStatus;
+import nl.hackyourfuture.dojoserver.trainee.profile.Track;
+import nl.hackyourfuture.dojoserver.trainee.profile.Trainee;
+import nl.hackyourfuture.dojoserver.trainee.profile.TraineeRepository;
+import nl.hackyourfuture.dojoserver.volunteer.Volunteer;
+import nl.hackyourfuture.dojoserver.volunteer.VolunteerRepository;
+import nl.hackyourfuture.dojoserver.volunteer.VolunteerStatus;
 import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,6 +45,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +72,12 @@ class OrganisationEndpointTest {
     private ContactPersonRepository contactPersonRepository;
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private VolunteerRepository volunteerRepository;
+    @Autowired
+    private TraineeRepository traineeRepository;
+    @Autowired
+    private EmploymentHistoryRepository employmentHistoryRepository;
     @Autowired
     private CityRepository cityRepository;
     @Autowired
@@ -358,6 +377,51 @@ class OrganisationEndpointTest {
         assertThat(contactPersonRepository.existsById(contactPerson.getId())).isFalse();
         verify(fileStorageService).deleteAllWithPrefix("images/organisations/" + organisation.getId() + "/");
         verify(slackClient).sendNotification(contains("Organisation deleted"));
+    }
+
+    @Test
+    void anOrganisationAVolunteerOrTraineeWorksForCannotBeDeleted() {
+        Organisation ofVolunteer = organisationRepository.save(organisation("Acme"));
+        Volunteer volunteer = Volunteer.builder()
+                .id(RandomUtils.generateRandomId())
+                .firstName("Jane")
+                .lastName("Roe")
+                .email(RandomUtils.generateRandomId() + "@example.org")
+                .status(VolunteerStatus.ACTIVE)
+                .build();
+        volunteer.setOrganisation(ofVolunteer);
+        volunteerRepository.save(volunteer);
+
+        Organisation ofTrainee = organisationRepository.save(organisation("Initech"));
+        Trainee trainee = traineeRepository.save(Trainee.builder()
+                .id(RandomUtils.generateRandomId())
+                .firstName("Ann")
+                .lastName("Doe")
+                .email(RandomUtils.generateRandomId() + "@example.org")
+                .startCohort(9001)
+                .track(Track.CORE_PROGRAM)
+                .learningStatus(LearningStatus.GRADUATED)
+                .jobPath(JobPath.TECH_JOB)
+                .build());
+        EmploymentHistory job = EmploymentHistory.builder()
+                .id(RandomUtils.generateRandomId())
+                .traineeId(trainee.getId())
+                .type(EmploymentType.JOB)
+                .role("Developer")
+                .startDate(LocalDate.of(2025, 1, 1))
+                .feeCollected(false)
+                .build();
+        job.setOrganisation(ofTrainee);
+        employmentHistoryRepository.save(job);
+
+        for (Organisation linked : List.of(ofVolunteer, ofTrainee)) {
+            MvcTestResult result = delete(linked.getId());
+            assertThat(result).hasStatus(409);
+            assertThat(result).bodyJson().extractingPath("$.error")
+                    .isEqualTo("The organisation is still the company of a volunteer or a trainee.");
+            assertThat(organisationRepository.existsById(linked.getId())).isTrue();
+        }
+        verifyNoInteractions(fileStorageService, slackClient);
     }
 
     // ------------------------------------------------------------------ list

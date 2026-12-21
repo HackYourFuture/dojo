@@ -7,10 +7,13 @@ import lombok.RequiredArgsConstructor;
 import nl.hackyourfuture.dojoserver.authentication.AuthenticatedUser;
 import nl.hackyourfuture.dojoserver.filestorage.StoredFile;
 import nl.hackyourfuture.dojoserver.mentorship.MentorshipService;
+import nl.hackyourfuture.dojoserver.partner.organisation.Organisation;
+import nl.hackyourfuture.dojoserver.partner.organisation.OrganisationRepository;
 import nl.hackyourfuture.dojoserver.picture.PictureService;
 import nl.hackyourfuture.dojoserver.search.SearchService;
 import nl.hackyourfuture.dojoserver.shared.JsonMergePatch;
 import nl.hackyourfuture.dojoserver.shared.RandomUtils;
+import nl.hackyourfuture.dojoserver.shared.exception.DojoBadRequestException;
 import nl.hackyourfuture.dojoserver.shared.exception.DojoConflictException;
 import nl.hackyourfuture.dojoserver.shared.exception.DojoNotFoundException;
 import nl.hackyourfuture.dojoserver.slack.FieldChange;
@@ -42,6 +45,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class VolunteerService {
     private final VolunteerRepository volunteerRepository;
+    private final OrganisationRepository organisationRepository;
     private final JsonMergePatch jsonMergePatch;
     private final Validator validator;
     private final SlackNotificationSender slackNotificationSender;
@@ -87,7 +91,6 @@ public class VolunteerService {
                 .gender(request.gender())
                 .pronouns(request.pronouns())
                 .isRemote(request.isRemote())
-                .companyName(request.companyName())
                 .jobRole(request.jobRole())
                 .email(request.email())
                 .phone(request.phone())
@@ -100,6 +103,7 @@ public class VolunteerService {
                 .rolePreferences(request.rolePreferences())
                 .notes(request.notes())
                 .build();
+        newVolunteer.setOrganisation(requireOrganisation(request.organisationId()));
 
         Volunteer created = volunteerRepository.save(newVolunteer);
         slackNotificationSender.volunteerCreated(currentUser.name(), created);
@@ -131,7 +135,11 @@ public class VolunteerService {
         volunteer.setGender(merged.gender());
         volunteer.setPronouns(merged.pronouns());
         volunteer.setRemote(merged.isRemote());
-        volunteer.setCompanyName(merged.companyName());
+        Organisation previousOrganisation = volunteer.getOrganisation();
+        // Only when it is sent, so a volunteer without a link keeps the company's text.
+        if (patch.has("organisationId")) {
+            volunteer.setOrganisation(requireOrganisation(merged.organisationId()));
+        }
         volunteer.setJobRole(merged.jobRole());
         volunteer.setEmail(newEmail);
         volunteer.setPhone(merged.phone());
@@ -144,7 +152,13 @@ public class VolunteerService {
         volunteer.setRolePreferences(merged.rolePreferences());
         volunteer.setNotes(merged.notes());
 
-        slackNotificationSender.volunteerUpdated(currentUser.name(), volunteer, FieldChange.between(current, merged));
+        // Slack shows the organisations by name, not by id.
+        List<FieldChange> changes = FieldChange.between(current, merged).stream()
+                .map(change -> change.field().equals("organisationId")
+                        ? new FieldChange("organisation", previousOrganisation, volunteer.getOrganisation())
+                        : change)
+                .toList();
+        slackNotificationSender.volunteerUpdated(currentUser.name(), volunteer, changes);
         return VolunteerResponse.from(volunteer);
     }
 
@@ -182,6 +196,15 @@ public class VolunteerService {
 
     private Volunteer findVolunteer(String id) {
         return volunteerRepository.findById(id).orElseThrow(() -> new DojoNotFoundException("Volunteer", id));
+    }
+
+    // The organisation a request refers to by id, or null without one.
+    private Organisation requireOrganisation(String id) {
+        if (id == null) {
+            return null;
+        }
+        return organisationRepository.findById(id).orElseThrow(() -> new DojoBadRequestException(
+                "The organisation with id '" + id + "' does not exist."));
     }
 
     // The list's filters, each only when given; a volunteer must match every one of them.

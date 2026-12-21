@@ -23,6 +23,7 @@ from dojo_setup.config import (
 from dojo_setup.data import CITIES, COUNTRIES
 from dojo_setup.errors import SetupCancelled
 from dojo_setup.generators import generate_organisation, generate_trainee, generate_volunteer
+from dojo_setup.generators.randomness import fake
 from dojo_setup.uploader import UploadReport, upload_organisation, upload_trainee, upload_volunteer
 
 TOTAL_STEPS = 8
@@ -121,7 +122,29 @@ def choose_amounts() -> tuple[int, int, int]:
     return trainee_count, volunteer_count, organisation_count
 
 
-def generate_trainees(api: DojoApi, trainee_count: int, report: UploadReport) -> list[str]:
+def generate_organisations(api: DojoApi, organisation_count: int, report: UploadReport) -> list[str]:
+    """Returns the ids of the organisations the API accepted, for the trainees and volunteers to work at."""
+    _start_step("Organisations")
+    organisation_ids: list[str] = []
+    if organisation_count == 0:
+        output.skipped("No organisations requested")
+        return organisation_ids
+    # The script only creates the test user, so any other user in the database can be a responsible too.
+    staff_ids = [user["id"] for user in api.get_users() if user["isActive"]]
+    with _progress_bar("Generating organisations") as progress:
+        for _ in progress.track(range(organisation_count)):
+            errors_before = len(report.errors)
+            organisation_id = upload_organisation(api, generate_organisation(staff_ids), report)
+            if organisation_id is not None:
+                organisation_ids.append(organisation_id)
+            _show_new_errors(report, errors_before)
+    output.success(f"Created {report.organisations} of {organisation_count} organisations")
+    return organisation_ids
+
+
+def generate_trainees(
+    api: DojoApi, trainee_count: int, report: UploadReport, organisation_ids: list[str]
+) -> list[str]:
     """Returns the ids of the trainees the API accepted, for the volunteers to mentor."""
     _start_step("Trainees")
     trainee_ids: list[str] = []
@@ -129,9 +152,11 @@ def generate_trainees(api: DojoApi, trainee_count: int, report: UploadReport) ->
         output.skipped("No trainees requested")
         return trainee_ids
     with _progress_bar("Generating trainees") as progress:
-        for _ in progress.track(range(trainee_count)):
+        for index in progress.track(range(trainee_count)):
+            # Seeded one by one, so the trainees stay the same whatever the organisations are.
+            fake.seed_instance(f"{SEED}-trainee-{index}")
             errors_before = len(report.errors)
-            trainee_id = upload_trainee(api, generate_trainee(), report)
+            trainee_id = upload_trainee(api, generate_trainee(organisation_ids), report)
             if trainee_id is not None:
                 trainee_ids.append(trainee_id)
             _show_new_errors(report, errors_before)
@@ -139,32 +164,25 @@ def generate_trainees(api: DojoApi, trainee_count: int, report: UploadReport) ->
     return trainee_ids
 
 
-def generate_volunteers(api: DojoApi, volunteer_count: int, report: UploadReport, trainee_ids: list[str]) -> None:
+def generate_volunteers(
+    api: DojoApi,
+    volunteer_count: int,
+    report: UploadReport,
+    trainee_ids: list[str],
+    organisation_ids: list[str],
+) -> None:
     _start_step("Volunteers")
     if volunteer_count == 0:
         output.skipped("No volunteers requested")
         return
     with _progress_bar("Generating volunteers") as progress:
-        for _ in progress.track(range(volunteer_count)):
+        for index in progress.track(range(volunteer_count)):
+            # Seeded one by one, so the volunteers stay the same whatever the trainees and organisations are.
+            fake.seed_instance(f"{SEED}-volunteer-{index}")
             errors_before = len(report.errors)
-            upload_volunteer(api, generate_volunteer(trainee_ids), report)
+            upload_volunteer(api, generate_volunteer(trainee_ids, organisation_ids), report)
             _show_new_errors(report, errors_before)
     output.success(f"Created {report.volunteers} of {volunteer_count} volunteers")
-
-
-def generate_organisations(api: DojoApi, organisation_count: int, report: UploadReport) -> None:
-    _start_step("Organisations")
-    if organisation_count == 0:
-        output.skipped("No organisations requested")
-        return
-    # The script only creates the test user, so any other user in the database can be a responsible too.
-    staff_ids = [user["id"] for user in api.get_users() if user["isActive"]]
-    with _progress_bar("Generating organisations") as progress:
-        for _ in progress.track(range(organisation_count)):
-            errors_before = len(report.errors)
-            upload_organisation(api, generate_organisation(staff_ids), report)
-            _show_new_errors(report, errors_before)
-    output.success(f"Created {report.organisations} of {organisation_count} organisations")
 
 
 def show_summary(report: UploadReport) -> None:

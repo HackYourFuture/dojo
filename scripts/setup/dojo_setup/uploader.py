@@ -85,13 +85,13 @@ def upload_volunteer(api: DojoApi, volunteer: GeneratedVolunteer, report: Upload
         report.checkins += _add_all(api.add_checkin, mentorship_id, volunteer.name, mentorship.checkins, report)
 
 
-def upload_organisation(api: DojoApi, organisation: GeneratedOrganisation, report: UploadReport) -> None:
-    """Creates the organisation with its logo and records. Rejected requests are added to the report."""
+def upload_organisation(api: DojoApi, organisation: GeneratedOrganisation, report: UploadReport) -> str | None:
+    """Creates the organisation with its logo and records and returns its id. Rejected requests go to the report."""
     try:
         organisation_id = api.create_organisation(organisation.details)
     except ApiError as error:
         report.errors.append(f"Organisation {organisation.name} was not created. {error}")
-        return
+        return None
     report.organisations += 1
 
     try:
@@ -106,6 +106,7 @@ def upload_organisation(api: DojoApi, organisation: GeneratedOrganisation, repor
     report.organisation_interactions += _add_all(
         api.add_organisation_interaction, organisation_id, organisation.name, organisation.interactions, report
     )
+    return organisation_id
 
 
 def _add_all(

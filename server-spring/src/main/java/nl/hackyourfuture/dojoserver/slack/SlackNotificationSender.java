@@ -313,6 +313,7 @@ public class SlackNotificationSender {
             case Enum<?> constant -> StringUtils.humanize(constant);
             case Boolean flag -> flag ? "Yes" : "No";
             case LocalDate date -> DATE.format(date);
+            case Organisation organisation -> cell(organisation.getName());
             case Collection<?> items -> items.isEmpty() ? "—"
                     : items.stream().map(SlackNotificationSender::value).sorted().collect(Collectors.joining(", "));
             default -> cell(String.valueOf(object));

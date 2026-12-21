@@ -23,8 +23,11 @@ import nl.hackyourfuture.dojoserver.search.SearchService;
 import nl.hackyourfuture.dojoserver.shared.JsonMergePatch;
 import nl.hackyourfuture.dojoserver.shared.RandomUtils;
 import nl.hackyourfuture.dojoserver.shared.exception.DojoBadRequestException;
+import nl.hackyourfuture.dojoserver.shared.exception.DojoConflictException;
 import nl.hackyourfuture.dojoserver.shared.exception.DojoNotFoundException;
 import nl.hackyourfuture.dojoserver.slack.SlackNotificationSender;
+import nl.hackyourfuture.dojoserver.trainee.employmenthistory.EmploymentHistoryRepository;
+import nl.hackyourfuture.dojoserver.volunteer.VolunteerRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -49,6 +52,8 @@ import java.util.stream.Collectors;
 public class OrganisationService {
     private final OrganisationRepository organisationRepository;
     private final UserRepository userRepository;
+    private final VolunteerRepository volunteerRepository;
+    private final EmploymentHistoryRepository employmentHistoryRepository;
     private final ContactPersonService contactPersonService;
     private final JsonMergePatch jsonMergePatch;
     private final Validator validator;
@@ -137,6 +142,11 @@ public class OrganisationService {
     @Transactional
     public void deleteOrganisation(AuthenticatedUser currentUser, String id) {
         Organisation organisation = findOrganisation(id);
+        if (volunteerRepository.existsByOrganisation(organisation)
+                || employmentHistoryRepository.existsByOrganisation(organisation)) {
+            throw new DojoConflictException("The organisation is still the company of a volunteer or a trainee.");
+        }
+
         organisationRepository.delete(organisation);
         // Flush before touching storage, so a delete the database refuses keeps the logo.
         organisationRepository.flush();

@@ -138,6 +138,11 @@ class SearchRankingTest {
         assertThat(scores(rank("adyen", List.of(), List.of(jane), List.of(), List.of()))).containsExactly(1.0);
         assertThat(scores(rank("recruiter", List.of(), List.of(jane), List.of(), List.of())))
                 .containsExactly(1.0);
+
+        // Once linked, the organisation's name counts instead of the text.
+        jane.setOrganisation(Organisation.builder().id("mollie").name("Mollie").build());
+        assertThat(scores(rank("mollie", List.of(), List.of(jane), List.of(), List.of()))).containsExactly(1.0);
+        assertThat(rank("adyen", List.of(), List.of(jane), List.of(), List.of())).isEmpty();
     }
 
     @Test

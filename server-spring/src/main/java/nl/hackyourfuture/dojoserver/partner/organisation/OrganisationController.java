@@ -162,6 +162,8 @@ public class OrganisationController {
     @ApiResponse(responseCode = "204", description = "The organisation has been successfully deleted")
     @ApiResponse(responseCode = "404", description = "The organisation id was not found",
             content = @Content(schema = @Schema(implementation = DojoError.class)))
+    @ApiResponse(responseCode = "409", description = "The organisation is the company of a volunteer or a trainee",
+            content = @Content(schema = @Schema(implementation = DojoError.class)))
     public void deleteOrganisation(
             @AuthenticationPrincipal
             AuthenticatedUser currentUser,
