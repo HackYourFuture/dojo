@@ -40,6 +40,8 @@ export const mapOrganisationToDomain = (organisation: OrganisationResponse): Org
     ...mapOrganisationSummaryToDomain(organisation),
     pictureUrl: organisation.pictureUrl,
     notes: organisation.notes,
+    trainees: organisation.trainees,
+    volunteers: organisation.volunteers,
   };
 };
 

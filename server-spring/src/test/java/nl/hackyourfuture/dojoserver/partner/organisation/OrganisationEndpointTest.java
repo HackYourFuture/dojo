@@ -164,6 +164,47 @@ class OrganisationEndpointTest {
         assertThat(result).bodyJson().extractingPath("$.name").isEqualTo(organisation.getName());
         assertThat(result).bodyJson().extractingPath("$.status").isEqualTo("ACTIVE");
         assertThat(result).bodyJson().extractingPath("$.profilePath").isEqualTo(organisation.getProfilePath());
+        assertThat(result).bodyJson().extractingPath("$.trainees").asArray().isEmpty();
+        assertThat(result).bodyJson().extractingPath("$.volunteers").asArray().isEmpty();
+    }
+
+    @Test
+    void theTraineesAndVolunteersOfTheOrganisationAreListed() {
+        Organisation organisation = organisationRepository.save(organisation("Acme"));
+        Organisation other = organisationRepository.save(organisation("Initech"));
+        Trainee ann = givenTrainee("Ann");
+        givenEmployment(ann, organisation, EmploymentType.JOB, "Developer", 2025);
+        givenEmployment(ann, organisation, EmploymentType.INTERNSHIP, "Intern", 2023);
+        givenEmployment(givenTrainee("Zed"), organisation, EmploymentType.JOB, "Tester", 2024);
+        givenEmployment(givenTrainee("Ömer"), organisation, EmploymentType.JOB, "Analyst", 2024);
+        givenEmployment(givenTrainee("Dee"), other, EmploymentType.JOB, "Developer", 2024);
+        givenVolunteer("Zoe", "Designer", VolunteerStatus.ACTIVE, organisation);
+        givenVolunteer("adam", null, VolunteerStatus.STOPPED, organisation);
+        givenVolunteer("Tom", null, VolunteerStatus.ACTIVE, other);
+
+        MvcTestResult result = mvc.get().uri(ORGANISATIONS + "/{id}", organisation.getId()).exchange();
+
+        assertThat(result).hasStatusOk();
+        assertThat(result).bodyJson().extractingPath("$.trainees[*].name").asArray()
+                .containsExactly("Ömer Doe", "Zed Doe", "Ann Doe");
+        assertThat(result).bodyJson().extractingPath("$.trainees[*].startYear").asArray()
+                .containsExactly(2024, 2024, 2023);
+        // Ann's title is that of the latest one, the year that of the first.
+        assertThat(result).bodyJson().extractingPath("$.trainees[*].jobTitle").asArray()
+                .containsExactly("Analyst", "Tester", "Developer");
+        assertThat(result).bodyJson().extractingPath("$.trainees[2].profilePath").isEqualTo(ann.getProfilePath());
+        assertThat(result).bodyJson().extractingPath("$.volunteers[*].name").asArray()
+                .containsExactly("adam Roe", "Zoe Roe");
+        assertThat(result).bodyJson().extractingPath("$.volunteers[*].jobTitle").asArray()
+                .containsExactly(null, "Designer");
+
+        // The client replaces its copy with the answer of an update, so the lists are in that one too.
+        MvcTestResult updated = patch(organisation.getId(), """
+                {"notes": "Hires interns."}
+                """);
+
+        assertThat(updated).bodyJson().extractingPath("$.trainees").asArray().hasSize(3);
+        assertThat(updated).bodyJson().extractingPath("$.volunteers").asArray().hasSize(2);
     }
 
     @Test
@@ -382,37 +423,9 @@ class OrganisationEndpointTest {
     @Test
     void anOrganisationAVolunteerOrTraineeWorksForCannotBeDeleted() {
         Organisation ofVolunteer = organisationRepository.save(organisation("Acme"));
-        Volunteer volunteer = Volunteer.builder()
-                .id(RandomUtils.generateRandomId())
-                .firstName("Jane")
-                .lastName("Roe")
-                .email(RandomUtils.generateRandomId() + "@example.org")
-                .status(VolunteerStatus.ACTIVE)
-                .build();
-        volunteer.setOrganisation(ofVolunteer);
-        volunteerRepository.save(volunteer);
-
+        givenVolunteer("Jane", null, VolunteerStatus.ACTIVE, ofVolunteer);
         Organisation ofTrainee = organisationRepository.save(organisation("Initech"));
-        Trainee trainee = traineeRepository.save(Trainee.builder()
-                .id(RandomUtils.generateRandomId())
-                .firstName("Ann")
-                .lastName("Doe")
-                .email(RandomUtils.generateRandomId() + "@example.org")
-                .startCohort(9001)
-                .track(Track.CORE_PROGRAM)
-                .learningStatus(LearningStatus.GRADUATED)
-                .jobPath(JobPath.TECH_JOB)
-                .build());
-        EmploymentHistory job = EmploymentHistory.builder()
-                .id(RandomUtils.generateRandomId())
-                .traineeId(trainee.getId())
-                .type(EmploymentType.JOB)
-                .role("Developer")
-                .startDate(LocalDate.of(2025, 1, 1))
-                .feeCollected(false)
-                .build();
-        job.setOrganisation(ofTrainee);
-        employmentHistoryRepository.save(job);
+        givenEmployment(givenTrainee("Ann"), ofTrainee, EmploymentType.JOB, "Developer", 2025);
 
         for (Organisation linked : List.of(ofVolunteer, ofTrainee)) {
             MvcTestResult result = delete(linked.getId());
@@ -483,6 +496,46 @@ class OrganisationEndpointTest {
                 .latitude(52.09)
                 .longitude(5.12)
                 .build();
+    }
+
+    private void givenVolunteer(String firstName, String jobRole, VolunteerStatus status, Organisation organisation) {
+        Volunteer volunteer = Volunteer.builder()
+                .id(RandomUtils.generateRandomId())
+                .firstName(firstName)
+                .lastName("Roe")
+                .email(RandomUtils.generateRandomId() + "@example.org")
+                .status(status)
+                .jobRole(jobRole)
+                .build();
+        volunteer.setOrganisation(organisation);
+        volunteerRepository.save(volunteer);
+    }
+
+    private Trainee givenTrainee(String firstName) {
+        return traineeRepository.save(Trainee.builder()
+                .id(RandomUtils.generateRandomId())
+                .firstName(firstName)
+                .lastName("Doe")
+                .email(RandomUtils.generateRandomId() + "@example.org")
+                .startCohort(9001)
+                .track(Track.CORE_PROGRAM)
+                .learningStatus(LearningStatus.GRADUATED)
+                .jobPath(JobPath.TECH_JOB)
+                .build());
+    }
+
+    private void givenEmployment(Trainee trainee, Organisation organisation, EmploymentType type, String role,
+            int startYear) {
+        EmploymentHistory employment = EmploymentHistory.builder()
+                .id(RandomUtils.generateRandomId())
+                .traineeId(trainee.getId())
+                .type(type)
+                .role(role)
+                .startDate(LocalDate.of(startYear, 1, 1))
+                .feeCollected(false)
+                .build();
+        employment.setOrganisation(organisation);
+        employmentHistoryRepository.save(employment);
     }
 
     private MvcTestResult post(String body) {

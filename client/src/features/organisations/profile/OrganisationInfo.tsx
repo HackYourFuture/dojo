@@ -1,16 +1,17 @@
 import { Dispatch, SetStateAction } from 'react';
 import { FieldRow, PROFILE_DOUBLE_FIELD_WIDTH, ProfileSection } from '../../../components/profile/ProfileSection';
 import { Organisation, PartnershipType, Responsible } from '../Organisation';
+import { Box, Stack } from '@mui/material';
 
 import { City } from '../../geo/models/city';
 import { ContactPersons } from '../contact-persons/ContactPersons';
+import { OrganisationPeople } from './OrganisationPeople';
 import { ProfileCityField } from '../../geo/components/ProfileCityField';
 import { ProfileMultiSelect } from '../../../components/profile/ProfileMultiSelect';
 import { ProfileNotes } from '../../../components/profile/ProfileNotes';
 import { ProfileSelect } from '../../../components/profile/ProfileSelect';
 import { ProfileTextField } from '../../../components/profile/ProfileTextField';
 import { ProfileUserPicker } from './ProfileUserPicker';
-import { Stack } from '@mui/material';
 import { createFieldChangeHandlers } from '../../../components/profile/fieldChangeHandlers';
 import { organisationStatusOptions } from '../utils/organisationStatus';
 import { partnershipTypeLabels } from '../utils/partnershipTypes';
@@ -24,7 +25,7 @@ interface OrganisationInfoProps {
   isEditing: boolean;
 }
 
-/** The overview tab: the details and notes, edited with the profile, and the contacts, managed on their own. */
+/** The overview tab: the details and notes, edited with the profile, the contacts, trainees and volunteers. */
 const OrganisationInfo = ({ organisation, setOrganisation, isEditing }: OrganisationInfoProps) => {
   const { handleValueChange, handleTextChange } = createFieldChangeHandlers(setOrganisation);
 
@@ -112,7 +113,11 @@ const OrganisationInfo = ({ organisation, setOrganisation, isEditing }: Organisa
         </FieldRow>
       </ProfileSection>
 
-      <ContactPersons organisationId={organisation.id} />
+      {/* The trainees and volunteers move below the contacts when the window is too narrow. */}
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 4 }}>
+        <ContactPersons organisationId={organisation.id} />
+        <OrganisationPeople trainees={organisation.trainees} volunteers={organisation.volunteers} />
+      </Box>
 
       <ProfileNotes
         title="Notes"

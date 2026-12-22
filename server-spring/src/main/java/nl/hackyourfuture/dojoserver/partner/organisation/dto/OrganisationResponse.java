@@ -100,10 +100,23 @@ public record OrganisationResponse(
                 requiredMode = Schema.RequiredMode.REQUIRED,
                 nullable = true
         )
-        String notes
+        String notes,
+
+        @Schema(
+                description = "The trainees with a job or internship at the organisation, the latest start year first, then by name",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
+        List<OrganisationTraineeResponse> trainees,
+
+        @Schema(
+                description = "The volunteers who work at the organisation, ordered by name",
+                requiredMode = Schema.RequiredMode.REQUIRED
+        )
+        List<OrganisationVolunteerResponse> volunteers
 ) {
     // An id whose user is gone is left out rather than failing the response.
-    public static OrganisationResponse from(Organisation organisation, Map<String, User> users) {
+    public static OrganisationResponse from(Organisation organisation, Map<String, User> users,
+            List<OrganisationTraineeResponse> trainees, List<OrganisationVolunteerResponse> volunteers) {
         return new OrganisationResponse(
                 organisation.getId(),
                 organisation.getPictureUrl(),
@@ -120,6 +133,8 @@ public record OrganisationResponse(
                         .filter(Objects::nonNull)
                         .map(ReporterResponse::from)
                         .toList(),
-                organisation.getNotes());
+                organisation.getNotes(),
+                trainees,
+                volunteers);
     }
 }

@@ -1,4 +1,6 @@
 import { City } from '../geo/models/city';
+import { TraineeReference } from '../../data/types/Trainee';
+import { VolunteerReference } from '../volunteers/Volunteer';
 
 // Where the partnership with the organisation stands.
 export enum OrganisationStatus {
@@ -45,9 +47,24 @@ export interface OrganisationSummary {
   responsibles: Responsible[];
 }
 
+// A trainee with a job or internship at the organisation.
+export interface OrganisationTrainee extends TraineeReference {
+  // Of their latest job or internship there.
+  jobTitle: string;
+  // The year they first started there.
+  startYear: number;
+}
+
+// A volunteer who works at the organisation.
+export interface OrganisationVolunteer extends VolunteerReference {
+  jobTitle: string | null;
+}
+
 export interface Organisation extends OrganisationSummary {
   pictureUrl: string | null;
   notes: string | null;
+  trainees: OrganisationTrainee[];
+  volunteers: OrganisationVolunteer[];
 }
 
 // An organisation as another record refers to it.

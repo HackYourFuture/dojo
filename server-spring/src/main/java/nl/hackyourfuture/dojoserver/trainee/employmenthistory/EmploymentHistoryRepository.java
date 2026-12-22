@@ -20,4 +20,6 @@ public interface EmploymentHistoryRepository extends JpaRepository<EmploymentHis
     Optional<EmploymentHistory> findByIdAndTraineeId(String id, String traineeId);
 
     boolean existsByOrganisation(Organisation organisation);
+
+    List<EmploymentHistory> findByOrganisationOrderByStartDateAscCreatedAtAsc(Organisation organisation);
 }

@@ -29,6 +29,8 @@ export const useGetOrganisation = (organisationId: string) => {
     queryFn: () => getOrganisation(organisationId),
     enabled: !!organisationId,
     ...PROFILE_QUERY_OPTIONS,
+    // Dropped when the page closes, so the trainees and volunteers, edited elsewhere, load fresh.
+    gcTime: 0,
   });
 };
 
