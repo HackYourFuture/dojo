@@ -55,12 +55,11 @@ public class Volunteer implements PictureOwner {
     private String pronouns;
     private boolean isRemote;
 
-    // Null without a company, or while it is only known as text.
+    // The company the volunteer works for.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "organisation_id")
     private Organisation organisation;
 
-    private String companyName;
     private String jobRole;
     private String email;
     private String phone;
@@ -100,15 +99,8 @@ public class Volunteer implements PictureOwner {
         return organisation == null ? null : organisation.getId();
     }
 
-    // The organisation's name, or the text while there is no link.
-    public String getCompanyName() {
-        return organisation == null ? companyName : organisation.getName();
-    }
-
-    // Also fills the old text column.
-    public void setOrganisation(Organisation organisation) {
-        this.organisation = organisation;
-        this.companyName = organisation == null ? null : organisation.getName();
+    public String getOrganisationName() {
+        return organisation == null ? null : organisation.getName();
     }
 
     public String getDisplayName() {

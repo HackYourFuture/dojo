@@ -18,7 +18,7 @@ interface VolunteerHeaderProps {
 
 /** The volunteer's picture, name, status, work and social links above the profile tabs, as they are saved. */
 const VolunteerHeader = ({ volunteer, children }: VolunteerHeaderProps) => {
-  const { pronouns, jobRole, organisation, companyName, slackId, githubHandle, linkedinUrl } = volunteer;
+  const { pronouns, jobRole, organisation, slackId, githubHandle, linkedinUrl } = volunteer;
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
@@ -46,16 +46,14 @@ const VolunteerHeader = ({ volunteer, children }: VolunteerHeaderProps) => {
         <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
           <VolunteerStatusChip status={volunteer.status} />
           {/* Like "Senior Developer at Acme B.V.", or just the one that is filled in. */}
-          {(jobRole || companyName) && (
+          {(jobRole || organisation) && (
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
               {jobRole}
-              {jobRole && companyName && ' at '}
-              {organisation ? (
+              {jobRole && organisation && ' at '}
+              {organisation && (
                 <Link component={RouterLink} to={organisation.profilePath} color="inherit" underline="hover">
-                  {companyName}
+                  {organisation.name}
                 </Link>
-              ) : (
-                companyName
               )}
             </Typography>
           )}

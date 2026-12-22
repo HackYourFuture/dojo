@@ -23,6 +23,7 @@ export const ProfileCityField = ({ name, label, value, placeholder, isEditing, o
     <CityAutocomplete
       id={name}
       label={label}
+      size="small"
       placeholder={placeholder}
       value={value}
       onChange={onChange}

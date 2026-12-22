@@ -14,7 +14,7 @@ import java.util.Optional;
 
 @Repository
 public interface VolunteerRepository extends JpaRepository<Volunteer, String>, JpaSpecificationExecutor<Volunteer> {
-    // The company name comes from the organisation, so it is joined in, also for the search.
+    // The company's name comes from the organisation, so it is joined in, also for the search.
     @Override
     @EntityGraph(attributePaths = "organisation")
     List<Volunteer> findAll();

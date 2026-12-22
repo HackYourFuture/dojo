@@ -9,7 +9,6 @@ export const mapEmploymentHistoryToDomain = (employment: EmploymentHistoryRespon
     id: employment.id,
     type: employment.type,
     organisation: employment.organisation ? mapOrganisationReferenceToDomain(employment.organisation) : null,
-    companyName: employment.companyName,
     role: employment.role,
     startDate: new Date(employment.startDate),
     endDate: employment.endDate ? new Date(employment.endDate) : null,

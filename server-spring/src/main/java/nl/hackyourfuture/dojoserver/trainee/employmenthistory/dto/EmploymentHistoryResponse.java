@@ -25,18 +25,11 @@ public record EmploymentHistoryResponse(
         EmploymentType type,
 
         @Schema(
-                description = "The organisation that employs the trainee. Null while only the company name is known.",
+                description = "The organisation that employs the trainee. Null for some old records.",
                 requiredMode = Schema.RequiredMode.REQUIRED,
                 nullable = true
         )
         OrganisationReferenceResponse organisation,
-
-        @Schema(
-                description = "The name of the employer",
-                example = "HackYourFuture",
-                requiredMode = Schema.RequiredMode.REQUIRED
-        )
-        String companyName,
 
         @Schema(
                 description = "The job title the trainee holds",
@@ -88,7 +81,6 @@ public record EmploymentHistoryResponse(
                 employmentHistory.getId(),
                 employmentHistory.getType(),
                 OrganisationReferenceResponse.from(employmentHistory.getOrganisation()),
-                employmentHistory.getCompanyName(),
                 employmentHistory.getRole(),
                 employmentHistory.getStartDate(),
                 employmentHistory.getEndDate(),

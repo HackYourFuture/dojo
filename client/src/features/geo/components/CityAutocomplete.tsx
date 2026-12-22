@@ -14,6 +14,7 @@ interface CityAutocompleteProps {
   error?: boolean;
   helperText?: string;
   disabled?: boolean;
+  size?: 'small' | 'medium';
   sx?: SxProps<Theme>;
 }
 
@@ -27,6 +28,7 @@ export const CityAutocomplete = ({
   error,
   helperText,
   disabled,
+  size,
   sx,
 }: CityAutocompleteProps) => {
   const [text, setText] = useState('');
@@ -37,7 +39,7 @@ export const CityAutocomplete = ({
   return (
     <Autocomplete
       id={id}
-      size="small"
+      size={size}
       forcePopupIcon={false}
       options={cities}
       value={value}

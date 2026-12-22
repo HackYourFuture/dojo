@@ -55,7 +55,6 @@ export const EmploymentDetailsModal = ({
     id: initialEmployment?.id || '',
     type: initialEmployment?.type || '',
     organisation: initialEmployment?.organisation ?? null,
-    companyName: initialEmployment?.companyName || '',
     role: initialEmployment?.role || '',
     startDate: initialEmployment?.startDate || today(),
     endDate: initialEmployment?.endDate ?? null,
@@ -158,16 +157,11 @@ export const EmploymentDetailsModal = ({
                 required
                 disabled={isLoading}
                 label="Company name"
-                // The old text shows which one to pick.
-                placeholder={employmentFields.companyName || 'HackYourFuture'}
+                placeholder="HackYourFuture"
                 value={employmentFields.organisation}
                 error={requiredFieldError.organisation ? 'Company name is required' : undefined}
                 onChange={(organisation) =>
-                  setEmploymentFields((prevEmployment) => ({
-                    ...prevEmployment,
-                    organisation,
-                    companyName: organisation?.name ?? '',
-                  }))
+                  setEmploymentFields((prevEmployment) => ({ ...prevEmployment, organisation }))
                 }
               />
             </FormControl>

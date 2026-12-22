@@ -106,7 +106,6 @@ class VolunteerEndpointTest {
             assertThat(created.gender()).isEqualTo(Gender.NON_BINARY);
             assertThat(created.pronouns()).isEqualTo("They/them");
             assertThat(created.isRemote()).isTrue();
-            assertThat(created.companyName()).isEqualTo("Acme B.V.");
             assertThat(created.organisation().id()).isEqualTo(acme.getId());
             assertThat(created.organisation().name()).isEqualTo("Acme B.V.");
             assertThat(created.organisation().profilePath()).isEqualTo(acme.getProfilePath());
@@ -237,7 +236,6 @@ class VolunteerEndpointTest {
             // The five keys that were sent.
             assertThat(updated.status()).isEqualTo(VolunteerStatus.PAUSED);
             assertThat(updated.organisation()).isNull();
-            assertThat(updated.companyName()).isNull();
             assertThat(updated.gender()).isEqualTo(Gender.WOMAN);
             // A null flag goes back to its default.
             assertThat(updated.isRemote()).isFalse();
@@ -271,49 +269,24 @@ class VolunteerEndpointTest {
 
         assertThat(result).hasStatusOk();
         assertThat(result).bodyJson().extractingPath("$.organisation.id").isEqualTo(initech.getId());
-        assertThat(result).bodyJson().extractingPath("$.companyName").isEqualTo("Initech");
         verify(slackClient).sendNotification(contains("| Organisation | Acme | Initech |"));
     }
 
     @Test
-    void aCompanyWithoutALinkKeepsItsTextUntilAnOrganisationIsPicked() {
-        Volunteer volunteer = volunteer("Jane", "Roe");
-        volunteer.setCompanyName("Acme BV");
-        volunteerRepository.save(volunteer);
+    void patchLinksAnOrganisationAndKeepsItWhenAnotherFieldIsSent() {
+        Volunteer volunteer = volunteerRepository.save(volunteer("Jane", "Roe"));
+        Organisation acme = organisationRepository.save(organisation("Acme"));
+
+        assertThat(patch(volunteer.getId(), """
+                {"organisationId": "%s"}
+                """.formatted(acme.getId()))).hasStatusOk();
+        verify(slackClient).sendNotification(contains("| Organisation | — | Acme |"));
 
         MvcTestResult otherField = patch(volunteer.getId(), """
                 {"jobRole": "Developer"}
                 """);
         assertThat(otherField).hasStatusOk();
-        assertThat(otherField).bodyJson().extractingPath("$.organisation").isNull();
-        assertThat(otherField).bodyJson().extractingPath("$.companyName").isEqualTo("Acme BV");
-
-        Organisation acme = organisationRepository.save(organisation("Acme"));
-        MvcTestResult linked = patch(volunteer.getId(), """
-                {"organisationId": "%s"}
-                """.formatted(acme.getId()));
-        assertThat(linked).hasStatusOk();
-        assertThat(linked).bodyJson().extractingPath("$.organisation.id").isEqualTo(acme.getId());
-        assertThat(linked).bodyJson().extractingPath("$.companyName").isEqualTo("Acme");
-        verify(slackClient).sendNotification(contains("| Organisation | — | Acme |"));
-
-        assertThat(patch(volunteer.getId(), """
-                {"organisationId": null}
-                """)).bodyJson().extractingPath("$.companyName").isNull();
-    }
-
-    @Test
-    void aNullOrganisationClearsACompanyWithoutALink() {
-        Volunteer volunteer = volunteer("Jane", "Roe");
-        volunteer.setCompanyName("Acme BV");
-        volunteerRepository.save(volunteer);
-
-        MvcTestResult cleared = patch(volunteer.getId(), """
-                {"organisationId": null}
-                """);
-        assertThat(cleared).hasStatusOk();
-        assertThat(cleared).bodyJson().extractingPath("$.companyName").isNull();
-        verifyNoInteractions(slackClient);
+        assertThat(otherField).bodyJson().extractingPath("$.organisation.id").isEqualTo(acme.getId());
     }
 
     @Test
@@ -519,7 +492,6 @@ class VolunteerEndpointTest {
                 .containsEntry("profilePath", volunteer.getProfilePath())
                 .containsEntry("thumbnailUrl", volunteer.getThumbnailUrl())
                 .containsEntry("status", "ACTIVE")
-                .containsEntry("companyName", "Acme")
                 .hasEntrySatisfying("organisation", organisation -> assertThat(organisation)
                         .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
                         .containsEntry("id", acme.getId()))

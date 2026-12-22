@@ -7,6 +7,7 @@ import { VolunteerType, volunteerTypeLabels } from '../VolunteerType';
 import { genderOptions, pronounOptions } from '../../../data/types/Person';
 
 import { OrganisationAutocomplete } from '../../organisations/components/OrganisationAutocomplete';
+import { OrganisationLogo } from '../../../components/OrganisationLogo';
 import { ProfileMultiSelect } from '../../../components/profile/ProfileMultiSelect';
 import { ProfileNotes } from '../../../components/profile/ProfileNotes';
 import { ProfileSelect } from '../../../components/profile/ProfileSelect';
@@ -162,28 +163,29 @@ const VolunteerInfo = ({ volunteer, setVolunteer, isEditing }: VolunteerInfoProp
             <OrganisationAutocomplete
               label="Company"
               size="small"
-              // The old text shows which one to pick.
-              placeholder={volunteer.companyName ?? 'Acme B.V.'}
+              placeholder="Acme B.V."
               value={volunteer.organisation}
-              onChange={(organisation) =>
-                setVolunteer((prevVolunteer) => ({
-                  ...prevVolunteer,
-                  organisation,
-                  companyName: organisation?.name ?? null,
-                }))
-              }
+              onChange={(organisation) => setVolunteer((prevVolunteer) => ({ ...prevVolunteer, organisation }))}
               sx={{ ...profileInputStyle, ...doubleFieldStyle }}
             />
           ) : (
             <ProfileValue
               label="Company"
               value={
-                volunteer.organisation ? (
-                  <Link component={RouterLink} to={volunteer.organisation.profilePath} color="textPrimary">
-                    {volunteer.companyName}
-                  </Link>
-                ) : (
-                  volunteer.companyName
+                volunteer.organisation && (
+                  <Box
+                    component="span"
+                    sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, verticalAlign: 'top' }}
+                  >
+                    <OrganisationLogo
+                      src={volunteer.organisation.thumbnailUrl}
+                      name={volunteer.organisation.name}
+                      size={24}
+                    />
+                    <Link component={RouterLink} to={volunteer.organisation.profilePath} color="textPrimary">
+                      {volunteer.organisation.name}
+                    </Link>
+                  </Box>
                 )
               }
               sx={doubleFieldStyle}

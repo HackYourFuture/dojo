@@ -23,8 +23,6 @@ export interface VolunteerSummary {
   status: VolunteerStatus;
   // The company the volunteer works for.
   organisation: OrganisationReference | null;
-  // The organisation's name, or the old text while there is no link.
-  companyName: string | null;
   jobRole: string | null;
   email: string;
   githubHandle: string | null;

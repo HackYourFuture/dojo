@@ -32,7 +32,6 @@ export interface EmploymentHistoryResponse {
   id: string;
   type: EmploymentType;
   organisation: OrganisationReferenceResponse | null;
-  companyName: string;
   role: string;
   startDate: string;
   endDate: string | null;

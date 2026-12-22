@@ -96,7 +96,7 @@ public class SlackNotificationSender {
                 | --- | --- |
                 | %s | %s |
                 ---""".formatted(traineeLink(trainee, "employment"), reporter,
-                cell(employment.getCompanyName()), cell(employment.getRole()));
+                cell(employment.getOrganisation().getName()), cell(employment.getRole()));
         slackClient.sendNotification(message);
     }
 
@@ -131,7 +131,7 @@ public class SlackNotificationSender {
                 volunteerLink(volunteer),
                 reporter,
                 value(volunteer.getStatus()),
-                cell(volunteer.getCompanyName()));
+                cell(volunteer.getOrganisationName()));
         slackClient.sendNotification(message);
     }
 

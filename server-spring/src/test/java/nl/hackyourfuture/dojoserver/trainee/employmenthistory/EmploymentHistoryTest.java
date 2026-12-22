@@ -97,13 +97,13 @@ class EmploymentHistoryTest {
         assertThat(result).hasStatus(201);
         assertThat(result).bodyJson().extractingPath("$.organisation.id").isEqualTo(acme.getId());
         assertThat(result).bodyJson().extractingPath("$.organisation.profilePath").isEqualTo(acme.getProfilePath());
-        assertThat(result).bodyJson().extractingPath("$.companyName").isEqualTo("Acme");
+        assertThat(result).bodyJson().extractingPath("$.organisation.name").isEqualTo("Acme");
         verify(slackClient).sendNotification(contains("| Acme | Developer |"));
     }
 
     @Test
     void aMissingOrUnknownOrganisationIsRejected() {
-        EmploymentHistory job = employmentHistoryRepository.save(jobWithoutALink());
+        EmploymentHistory job = employmentHistoryRepository.save(jobWithoutAnOrganisation());
         String unknown = RandomUtils.generateRandomId();
 
         for (String organisationId : new String[]{"null", "\" \"", "\"" + unknown + "\""}) {
@@ -115,17 +115,15 @@ class EmploymentHistoryTest {
     }
 
     @Test
-    void aJobWithoutALinkShowsItsTextUntilAnOrganisationIsPicked() {
-        EmploymentHistory job = employmentHistoryRepository.save(jobWithoutALink());
+    void anOldJobWithoutAnOrganisationCanGetOne() {
+        EmploymentHistory job = employmentHistoryRepository.save(jobWithoutAnOrganisation());
 
         MvcTestResult before = mvc.get().uri(EMPLOYMENT_HISTORY, trainee.getId()).exchange();
         assertThat(before).bodyJson().extractingPath("$[0].organisation").isNull();
-        assertThat(before).bodyJson().extractingPath("$[0].companyName").isEqualTo("Acme BV");
 
         MvcTestResult updated = put(job.getId(), body("\"" + acme.getId() + "\""));
         assertThat(updated).hasStatusOk();
         assertThat(updated).bodyJson().extractingPath("$.organisation.id").isEqualTo(acme.getId());
-        assertThat(updated).bodyJson().extractingPath("$.companyName").isEqualTo("Acme");
     }
 
     private MvcTestResult post(String body) {
@@ -146,12 +144,11 @@ class EmploymentHistoryTest {
                 """.formatted(organisationId);
     }
 
-    private EmploymentHistory jobWithoutALink() {
+    private EmploymentHistory jobWithoutAnOrganisation() {
         return EmploymentHistory.builder()
                 .id(RandomUtils.generateRandomId())
                 .traineeId(trainee.getId())
                 .type(EmploymentType.JOB)
-                .companyName("Acme BV")
                 .role("Developer")
                 .startDate(LocalDate.of(2025, 1, 1))
                 .feeCollected(false)
