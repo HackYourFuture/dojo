@@ -76,11 +76,7 @@ class EmploymentHistoryTest {
                 .learningStatus(LearningStatus.GRADUATED)
                 .jobPath(JobPath.TECH_JOB)
                 .build());
-        acme = organisationRepository.save(Organisation.builder()
-                .id(RandomUtils.generateRandomId())
-                .name("Acme")
-                .status(OrganisationStatus.ACTIVE)
-                .build());
+        acme = organisationRepository.save(organisation("Acme"));
         User user = userRepository.save(User.builder()
                 .id(RandomUtils.generateRandomId())
                 .email(RandomUtils.generateRandomId() + "@example.org")
@@ -97,13 +93,13 @@ class EmploymentHistoryTest {
         assertThat(result).hasStatus(201);
         assertThat(result).bodyJson().extractingPath("$.organisation.id").isEqualTo(acme.getId());
         assertThat(result).bodyJson().extractingPath("$.organisation.profilePath").isEqualTo(acme.getProfilePath());
-        assertThat(result).bodyJson().extractingPath("$.companyName").isEqualTo("Acme");
+        assertThat(result).bodyJson().extractingPath("$.organisation.name").isEqualTo("Acme");
         verify(slackClient).sendNotification(contains("| Acme | Developer |"));
     }
 
     @Test
     void aMissingOrUnknownOrganisationIsRejected() {
-        EmploymentHistory job = employmentHistoryRepository.save(jobWithoutALink());
+        EmploymentHistory job = employmentHistoryRepository.save(jobAt(acme));
         String unknown = RandomUtils.generateRandomId();
 
         for (String organisationId : new String[]{"null", "\" \"", "\"" + unknown + "\""}) {
@@ -115,17 +111,13 @@ class EmploymentHistoryTest {
     }
 
     @Test
-    void aJobWithoutALinkShowsItsTextUntilAnOrganisationIsPicked() {
-        EmploymentHistory job = employmentHistoryRepository.save(jobWithoutALink());
+    void updateChangesTheOrganisation() {
+        EmploymentHistory job = employmentHistoryRepository.save(jobAt(acme));
+        Organisation initech = organisationRepository.save(organisation("Initech"));
 
-        MvcTestResult before = mvc.get().uri(EMPLOYMENT_HISTORY, trainee.getId()).exchange();
-        assertThat(before).bodyJson().extractingPath("$[0].organisation").isNull();
-        assertThat(before).bodyJson().extractingPath("$[0].companyName").isEqualTo("Acme BV");
-
-        MvcTestResult updated = put(job.getId(), body("\"" + acme.getId() + "\""));
+        MvcTestResult updated = put(job.getId(), body("\"" + initech.getId() + "\""));
         assertThat(updated).hasStatusOk();
-        assertThat(updated).bodyJson().extractingPath("$.organisation.id").isEqualTo(acme.getId());
-        assertThat(updated).bodyJson().extractingPath("$.companyName").isEqualTo("Acme");
+        assertThat(updated).bodyJson().extractingPath("$.organisation.id").isEqualTo(initech.getId());
     }
 
     private MvcTestResult post(String body) {
@@ -146,12 +138,20 @@ class EmploymentHistoryTest {
                 """.formatted(organisationId);
     }
 
-    private EmploymentHistory jobWithoutALink() {
+    private static Organisation organisation(String name) {
+        return Organisation.builder()
+                .id(RandomUtils.generateRandomId())
+                .name(name)
+                .status(OrganisationStatus.ACTIVE)
+                .build();
+    }
+
+    private EmploymentHistory jobAt(Organisation organisation) {
         return EmploymentHistory.builder()
                 .id(RandomUtils.generateRandomId())
                 .traineeId(trainee.getId())
                 .type(EmploymentType.JOB)
-                .companyName("Acme BV")
+                .organisation(organisation)
                 .role("Developer")
                 .startDate(LocalDate.of(2025, 1, 1))
                 .feeCollected(false)

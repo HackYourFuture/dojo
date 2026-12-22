@@ -173,7 +173,7 @@ public class SearchService {
                 new Field(volunteer.getLastName(), 3),
                 new Field(volunteer.getEmail(), 2),
                 new Field(volunteer.getGithubHandle(), 1),
-                new Field(volunteer.getCompanyName(), 1),
+                new Field(volunteer.getOrganisationName(), 1),
                 new Field(volunteer.getJobRole(), 1),
                 new Field(volunteer.getNotes(), 0.001));
     }

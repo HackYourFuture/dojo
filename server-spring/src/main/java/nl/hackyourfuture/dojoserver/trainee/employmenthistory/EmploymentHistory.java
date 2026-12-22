@@ -47,12 +47,10 @@ public class EmploymentHistory {
     @Enumerated(EnumType.STRING)
     private EmploymentType type;
 
-    // Null while the company is only known as text.
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "organisation_id")
     private Organisation organisation;
 
-    private String companyName;
     private String role;
     private LocalDate startDate;
     private LocalDate endDate;
@@ -71,15 +69,4 @@ public class EmploymentHistory {
     @LastModifiedDate
     @Setter(AccessLevel.NONE)
     private Instant updatedAt;
-
-    // The organisation's name, or the text while there is no link.
-    public String getCompanyName() {
-        return organisation == null ? companyName : organisation.getName();
-    }
-
-    // Also fills the old text column, which a job can't leave empty.
-    public void setOrganisation(Organisation organisation) {
-        this.organisation = organisation;
-        this.companyName = organisation == null ? null : organisation.getName();
-    }
 }

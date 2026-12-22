@@ -95,14 +95,6 @@ public record VolunteerResponse(
         OrganisationReferenceResponse organisation,
 
         @Schema(
-                description = "The company the volunteer works for",
-                example = "Acme B.V.",
-                requiredMode = Schema.RequiredMode.REQUIRED,
-                nullable = true
-        )
-        String companyName,
-
-        @Schema(
                 description = "The volunteer's job role at their company",
                 example = "Senior Developer",
                 requiredMode = Schema.RequiredMode.REQUIRED,
@@ -198,7 +190,6 @@ public record VolunteerResponse(
                 volunteer.getPronouns(),
                 volunteer.isRemote(),
                 OrganisationReferenceResponse.from(volunteer.getOrganisation()),
-                volunteer.getCompanyName(),
                 volunteer.getJobRole(),
                 volunteer.getEmail(),
                 volunteer.getPhone(),

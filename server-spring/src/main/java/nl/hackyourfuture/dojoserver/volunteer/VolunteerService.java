@@ -91,6 +91,7 @@ public class VolunteerService {
                 .gender(request.gender())
                 .pronouns(request.pronouns())
                 .isRemote(request.isRemote())
+                .organisation(requireOrganisation(request.organisationId()))
                 .jobRole(request.jobRole())
                 .email(request.email())
                 .phone(request.phone())
@@ -103,7 +104,6 @@ public class VolunteerService {
                 .rolePreferences(request.rolePreferences())
                 .notes(request.notes())
                 .build();
-        newVolunteer.setOrganisation(requireOrganisation(request.organisationId()));
 
         Volunteer created = volunteerRepository.save(newVolunteer);
         slackNotificationSender.volunteerCreated(currentUser.name(), created);
@@ -136,10 +136,7 @@ public class VolunteerService {
         volunteer.setPronouns(merged.pronouns());
         volunteer.setRemote(merged.isRemote());
         Organisation previousOrganisation = volunteer.getOrganisation();
-        // Only when it is sent, so a volunteer without a link keeps the company's text.
-        if (patch.has("organisationId")) {
-            volunteer.setOrganisation(requireOrganisation(merged.organisationId()));
-        }
+        volunteer.setOrganisation(requireOrganisation(merged.organisationId()));
         volunteer.setJobRole(merged.jobRole());
         volunteer.setEmail(newEmail);
         volunteer.setPhone(merged.phone());

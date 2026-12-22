@@ -3,7 +3,7 @@ import { OrganisationReferenceResponse } from '../../../organisations/api/types'
 
 export interface EmploymentHistoryRequest {
   type: EmploymentType;
-  organisationId: string | null; // Required by the API
+  organisationId: string;
   role: string;
   startDate: string; // YYYY-MM-DD
   endDate: string | null; // YYYY-MM-DD
@@ -31,8 +31,7 @@ export interface GitHubContributionsResponse {
 export interface EmploymentHistoryResponse {
   id: string;
   type: EmploymentType;
-  organisation: OrganisationReferenceResponse | null;
-  companyName: string;
+  organisation: OrganisationReferenceResponse;
   role: string;
   startDate: string;
   endDate: string | null;

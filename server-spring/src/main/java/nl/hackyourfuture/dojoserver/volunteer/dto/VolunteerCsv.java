@@ -18,7 +18,7 @@ public final class VolunteerCsv {
                 new Csv.Column<>("Gender", Volunteer::getGender),
                 new Csv.Column<>("Pronouns", Volunteer::getPronouns),
                 new Csv.Column<>("Remote", Volunteer::isRemote),
-                new Csv.Column<>("Company", Volunteer::getCompanyName),
+                new Csv.Column<>("Company", Volunteer::getOrganisationName),
                 new Csv.Column<>("Job role", Volunteer::getJobRole),
                 new Csv.Column<>("Email", Volunteer::getEmail),
                 new Csv.Column<>("Phone", Volunteer::getPhone),

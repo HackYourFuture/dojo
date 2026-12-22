@@ -9,7 +9,7 @@ interface OrganisationLogoProps {
 
 /** The logo of an organisation, or a building when it has no logo or the logo does not load. */
 export const OrganisationLogo = ({ src, name, size }: OrganisationLogoProps) => (
-  <Avatar variant="rounded" src={src ?? undefined} alt={name} sx={{ width: size, height: size }}>
+  <Avatar component="span" variant="rounded" src={src ?? undefined} alt={name} sx={{ width: size, height: size }}>
     <BusinessIcon sx={{ width: '75%', height: '75%' }} />
   </Avatar>
 );

@@ -4,6 +4,7 @@ import { EmploymentHistory, EmploymentType } from '../models/employment-history'
 import CheckIcon from '@mui/icons-material/Check';
 import { ListItemActions } from '../../../../components/ListItemActions';
 import MarkdownText from '../../../../components/markdown/MarkdownText';
+import { OrganisationLogo } from '../../../../components/OrganisationLogo';
 import React from 'react';
 import { Link as RouterLink } from 'react-router';
 import { formatDateForDisplay } from '../../../../data/dates';
@@ -19,10 +20,13 @@ interface EmploymentHistoryListItemProps {
 
 /** One job or internship: the company and role, then the type, dates and fee, and the comments. */
 const EmploymentHistoryListItem = ({ employment, onEdit, onDelete }: EmploymentHistoryListItemProps) => {
-  const { organisation, companyName, role, type, startDate, endDate, feeCollected, feeAmount, comments } = employment;
+  const { organisation, role, type, startDate, endDate, feeCollected, feeAmount, comments } = employment;
 
   return (
     <ListItem alignItems="flex-start" disablePadding>
+      <Box sx={{ paddingLeft: 2, paddingTop: 2 }}>
+        <OrganisationLogo src={organisation.thumbnailUrl} name={organisation.name} size={40} />
+      </Box>
       <Box sx={{ flex: 1, minWidth: 0, paddingLeft: 2, paddingY: 1 }}>
         <Box
           sx={{
@@ -35,13 +39,9 @@ const EmploymentHistoryListItem = ({ employment, onEdit, onDelete }: EmploymentH
           }}
         >
           <Typography sx={{ fontWeight: 'bold' }}>
-            {organisation ? (
-              <Link component={RouterLink} to={organisation.profilePath} color="textPrimary" underline="hover">
-                {companyName}
-              </Link>
-            ) : (
-              companyName
-            )}
+            <Link component={RouterLink} to={organisation.profilePath} color="textPrimary" underline="hover">
+              {organisation.name}
+            </Link>
           </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             {role}

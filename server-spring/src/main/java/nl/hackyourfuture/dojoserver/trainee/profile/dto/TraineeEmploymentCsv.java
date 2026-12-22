@@ -54,7 +54,7 @@ public final class TraineeEmploymentCsv {
                 trainee("Job support end date", Trainee::getJobSupportEndDate),
                 trainee("Has car", Trainee::getHasCar),
                 job("Employment type", EmploymentHistoryResponse::type),
-                job("Company", EmploymentHistoryResponse::companyName),
+                job("Company", job -> job.organisation().name()),
                 job("Role", EmploymentHistoryResponse::role),
                 job("Employment start date", EmploymentHistoryResponse::startDate),
                 job("Employment end date", EmploymentHistoryResponse::endDate),

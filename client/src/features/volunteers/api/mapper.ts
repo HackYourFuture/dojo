@@ -14,7 +14,6 @@ const mapVolunteerFieldsToDomain = (volunteer: Omit<VolunteerSummaryResponse, 'a
     thumbnailUrl: volunteer.thumbnailUrl,
     status: volunteer.status,
     organisation: volunteer.organisation ? mapOrganisationReferenceToDomain(volunteer.organisation) : null,
-    companyName: volunteer.companyName,
     jobRole: volunteer.jobRole,
     email: volunteer.email,
     githubHandle: volunteer.githubHandle,

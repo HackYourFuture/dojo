@@ -386,21 +386,6 @@ public class TraineeListTest {
     }
 
     @Test
-    void theEmploymentExportNamesTheLinkedOrganisation() {
-        Organisation organisation = organisationRepository.save(Organisation.builder()
-                .id(RandomUtils.generateRandomId())
-                .name("Acme")
-                .status(OrganisationStatus.ACTIVE)
-                .build());
-        EmploymentHistory job = job(earlier, "Acme BV", LocalDate.of(2025, 1, 1)).build();
-        job.setOrganisation(organisation);
-        employmentHistoryRepository.save(job);
-        organisation.setName("Renamed");
-
-        assertThat(csv(exportEmploymentHistory(SEEDED_COHORTS)).split("\r\n")[1]).contains(",Job,Renamed,Developer,");
-    }
-
-    @Test
     void theEmploymentExportHoldsTheJobsOfEveryTraineeTheFiltersMatchInTheOrderOfTheList() {
         employmentHistoryRepository.save(job(earlier, "Acme", LocalDate.of(2025, 1, 1)).build());
         employmentHistoryRepository.save(job(later, "Initech", LocalDate.of(2025, 2, 1)).build());
@@ -495,14 +480,18 @@ public class TraineeListTest {
                 .build();
     }
 
-    // A developer job without a fee, for the test to adjust and build.
-    private static EmploymentHistory.EmploymentHistoryBuilder job(Trainee trainee, String company,
-            LocalDate startDate) {
+    // A developer job without a fee at a new organisation, for the test to adjust and build.
+    private EmploymentHistory.EmploymentHistoryBuilder job(Trainee trainee, String company, LocalDate startDate) {
+        Organisation organisation = organisationRepository.save(Organisation.builder()
+                .id(RandomUtils.generateRandomId())
+                .name(company)
+                .status(OrganisationStatus.ACTIVE)
+                .build());
         return EmploymentHistory.builder()
                 .id(RandomUtils.generateRandomId())
                 .traineeId(trainee.getId())
                 .type(EmploymentType.JOB)
-                .companyName(company)
+                .organisation(organisation)
                 .role("Developer")
                 .startDate(startDate)
                 .feeCollected(false);

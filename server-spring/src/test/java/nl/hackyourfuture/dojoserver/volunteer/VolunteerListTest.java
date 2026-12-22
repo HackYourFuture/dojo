@@ -193,19 +193,15 @@ class VolunteerListTest {
     }
 
     @Test
-    void theCompanyIsTheLinkedOrganisationOrElseItsText() {
-        // Renamed after the volunteer was linked, so only the organisation has the new name.
-        Organisation organisation = organisationRepository.save(organisation("Oldco"));
+    void theCompanyIsTheOrganisation() {
+        Organisation organisation = organisationRepository.save(organisation(RandomUtils.generateRandomId()));
         annabel.setOrganisation(organisation);
-        organisation.setName(RandomUtils.generateRandomId());
-        bob.setCompanyName(RandomUtils.generateRandomId());
 
         ids("?q=" + organisation.getName()).containsExactly(annabel.getId());
-        ids("?q=" + bob.getCompanyName()).containsExactly(bob.getId());
 
         String[] lines = csv(export(seeded + "&status=ACTIVE&status=PAUSED")).split("\r\n");
         assertThat(lines[1]).startsWith("Annabel,").contains(",No," + organisation.getName() + ",");
-        assertThat(lines[2]).startsWith("Bob,").contains(",No," + bob.getCompanyName() + ",");
+        assertThat(lines[2]).startsWith("Bob,").contains(",No,,");
     }
 
     @Test

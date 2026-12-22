@@ -54,6 +54,7 @@ public class EmploymentHistoryService {
                 .id(RandomUtils.generateRandomId())
                 .traineeId(traineeId)
                 .type(request.type())
+                .organisation(requireOrganisation(request.organisationId()))
                 .role(request.role())
                 .startDate(request.startDate())
                 .endDate(request.endDate())
@@ -61,7 +62,6 @@ public class EmploymentHistoryService {
                 .feeAmount(request.feeAmount())
                 .comments(request.comments())
                 .build();
-        newRecord.setOrganisation(requireOrganisation(request.organisationId()));
 
         EmploymentHistory created = employmentHistoryRepository.save(newRecord);
         slackNotificationSender.traineeEmploymentHistoryCreated(currentUser.name(), trainee, created);

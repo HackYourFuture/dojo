@@ -13,7 +13,6 @@ export interface VolunteerSummaryResponse {
   thumbnailUrl: string | null;
   status: VolunteerStatus;
   organisation: OrganisationReferenceResponse | null;
-  companyName: string | null;
   jobRole: string | null;
   email: string;
   githubHandle: string | null;

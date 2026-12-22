@@ -8,8 +8,7 @@ export const mapEmploymentHistoryToDomain = (employment: EmploymentHistoryRespon
   return {
     id: employment.id,
     type: employment.type,
-    organisation: employment.organisation ? mapOrganisationReferenceToDomain(employment.organisation) : null,
-    companyName: employment.companyName,
+    organisation: mapOrganisationReferenceToDomain(employment.organisation),
     role: employment.role,
     startDate: new Date(employment.startDate),
     endDate: employment.endDate ? new Date(employment.endDate) : null,
@@ -22,7 +21,7 @@ export const mapEmploymentHistoryToDomain = (employment: EmploymentHistoryRespon
 export const mapDomainToEmploymentHistoryRequest = (employment: EmploymentHistory): EmploymentHistoryRequest => {
   return {
     type: employment.type,
-    organisationId: employment.organisation?.id ?? null,
+    organisationId: employment.organisation.id,
     role: employment.role,
     startDate: toISODateString(employment.startDate),
     endDate: employment.endDate ? toISODateString(employment.endDate) : null,

@@ -124,7 +124,8 @@ class SearchRankingTest {
 
     @Test
     void findsAVolunteerByNameCompanyAndJobRole() {
-        Volunteer jane = Volunteer.builder().id("jane").firstName("Jane").lastName("Roe").companyName("Adyen")
+        Organisation adyen = Organisation.builder().id("adyen").name("Adyen").build();
+        Volunteer jane = Volunteer.builder().id("jane").firstName("Jane").lastName("Roe").organisation(adyen)
                 .jobRole("Recruiter").pictureId("IMGface").build();
 
         assertThat(rank("jane", List.of(), List.of(jane), List.of(), List.of())).singleElement().satisfies(result -> {
@@ -138,11 +139,6 @@ class SearchRankingTest {
         assertThat(scores(rank("adyen", List.of(), List.of(jane), List.of(), List.of()))).containsExactly(1.0);
         assertThat(scores(rank("recruiter", List.of(), List.of(jane), List.of(), List.of())))
                 .containsExactly(1.0);
-
-        // Once linked, the organisation's name counts instead of the text.
-        jane.setOrganisation(Organisation.builder().id("mollie").name("Mollie").build());
-        assertThat(scores(rank("mollie", List.of(), List.of(jane), List.of(), List.of()))).containsExactly(1.0);
-        assertThat(rank("adyen", List.of(), List.of(jane), List.of(), List.of())).isEmpty();
     }
 
     @Test
