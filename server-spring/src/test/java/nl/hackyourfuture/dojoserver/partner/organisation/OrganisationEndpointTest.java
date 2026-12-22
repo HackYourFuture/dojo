@@ -174,8 +174,11 @@ class OrganisationEndpointTest {
         Organisation other = organisationRepository.save(organisation("Initech"));
         Trainee ann = givenTrainee("Ann");
         givenEmployment(ann, organisation, EmploymentType.JOB, "Developer", 2025);
-        givenEmployment(ann, organisation, EmploymentType.INTERNSHIP, "Intern", 2023);
-        givenEmployment(givenTrainee("Zed"), organisation, EmploymentType.JOB, "Tester", 2024);
+        givenEmployment(ann, organisation, EmploymentType.INTERNSHIP, "Intern", 2023, LocalDate.of(2023, 6, 30));
+        Trainee zed = givenTrainee("Zed");
+        // The one that started first ended last.
+        givenEmployment(zed, organisation, EmploymentType.INTERNSHIP, "Intern", 2024, LocalDate.of(2026, 6, 30));
+        givenEmployment(zed, organisation, EmploymentType.JOB, "Tester", 2025, LocalDate.of(2025, 3, 31));
         givenEmployment(givenTrainee("Ömer"), organisation, EmploymentType.JOB, "Analyst", 2024);
         givenEmployment(givenTrainee("Dee"), other, EmploymentType.JOB, "Developer", 2024);
         givenVolunteer("Zoe", "Designer", VolunteerStatus.ACTIVE, organisation);
@@ -187,11 +190,14 @@ class OrganisationEndpointTest {
         assertThat(result).hasStatusOk();
         assertThat(result).bodyJson().extractingPath("$.trainees[*].name").asArray()
                 .containsExactly("Ömer Doe", "Zed Doe", "Ann Doe");
-        assertThat(result).bodyJson().extractingPath("$.trainees[*].startYear").asArray()
-                .containsExactly(2024, 2024, 2023);
-        // Ann's title is that of the latest one, the year that of the first.
+        // Ann's title is that of the latest one, the start year that of the first.
         assertThat(result).bodyJson().extractingPath("$.trainees[*].jobTitle").asArray()
                 .containsExactly("Analyst", "Tester", "Developer");
+        assertThat(result).bodyJson().extractingPath("$.trainees[*].startYear").asArray()
+                .containsExactly(2024, 2024, 2023);
+        // Ömer and Ann have an open one, so they still work there.
+        assertThat(result).bodyJson().extractingPath("$.trainees[*].endYear").asArray()
+                .containsExactly(null, 2026, null);
         assertThat(result).bodyJson().extractingPath("$.trainees[2].profilePath").isEqualTo(ann.getProfilePath());
         assertThat(result).bodyJson().extractingPath("$.volunteers[*].name").asArray()
                 .containsExactly("adam Roe", "Zoe Roe");
@@ -526,12 +532,18 @@ class OrganisationEndpointTest {
 
     private void givenEmployment(Trainee trainee, Organisation organisation, EmploymentType type, String role,
             int startYear) {
+        givenEmployment(trainee, organisation, type, role, startYear, null);
+    }
+
+    private void givenEmployment(Trainee trainee, Organisation organisation, EmploymentType type, String role,
+            int startYear, LocalDate endDate) {
         EmploymentHistory employment = EmploymentHistory.builder()
                 .id(RandomUtils.generateRandomId())
                 .traineeId(trainee.getId())
                 .type(type)
                 .role(role)
                 .startDate(LocalDate.of(startYear, 1, 1))
+                .endDate(endDate)
                 .feeCollected(false)
                 .build();
         employment.setOrganisation(organisation);

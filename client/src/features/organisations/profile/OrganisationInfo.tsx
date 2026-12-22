@@ -113,12 +113,6 @@ const OrganisationInfo = ({ organisation, setOrganisation, isEditing }: Organisa
         </FieldRow>
       </ProfileSection>
 
-      {/* The trainees and volunteers move below the contacts when the window is too narrow. */}
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 4 }}>
-        <ContactPersons organisationId={organisation.id} />
-        <OrganisationPeople trainees={organisation.trainees} volunteers={organisation.volunteers} />
-      </Box>
-
       <ProfileNotes
         title="Notes"
         name="notes"
@@ -126,6 +120,12 @@ const OrganisationInfo = ({ organisation, setOrganisation, isEditing }: Organisa
         isEditing={isEditing}
         onChange={handleTextChange}
       />
+
+      {/* The trainees and volunteers move below the contacts when the window is too narrow. */}
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 4 }}>
+        <ContactPersons organisationId={organisation.id} />
+        <OrganisationPeople trainees={organisation.trainees} volunteers={organisation.volunteers} />
+      </Box>
     </Stack>
   );
 };

@@ -53,6 +53,8 @@ export interface OrganisationTrainee extends TraineeReference {
   jobTitle: string;
   // The year they first started there.
   startYear: number;
+  // The year they last worked there, null while they still do.
+  endYear: number | null;
 }
 
 // A volunteer who works at the organisation.

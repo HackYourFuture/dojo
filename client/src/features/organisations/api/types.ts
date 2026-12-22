@@ -32,7 +32,7 @@ interface PersonReferenceResponse {
 export interface OrganisationResponse extends OrganisationSummaryResponse {
   pictureUrl: string | null;
   notes: string | null;
-  trainees: (PersonReferenceResponse & { jobTitle: string; startYear: number })[];
+  trainees: (PersonReferenceResponse & { jobTitle: string; startYear: number; endYear: number | null })[];
   volunteers: (PersonReferenceResponse & { jobTitle: string | null })[];
 }
 
