@@ -4,6 +4,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import nl.hackyourfuture.dojoserver.trainee.employmenthistory.EmploymentHistory;
 import nl.hackyourfuture.dojoserver.trainee.profile.Trainee;
 
+import java.time.LocalDate;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 @Schema(description = "A trainee who works or worked at an organisation")
@@ -49,16 +52,28 @@ public record OrganisationTraineeResponse(
                 example = "2025",
                 requiredMode = Schema.RequiredMode.REQUIRED
         )
-        int startYear
+        int startYear,
+
+        @Schema(
+                description = "The year the trainee last worked at the organisation, null while they still do",
+                example = "2026",
+                requiredMode = Schema.RequiredMode.REQUIRED,
+                nullable = true
+        )
+        Integer endYear
 ) {
     // The employment is the trainee's at one organisation, the earliest first.
     public static OrganisationTraineeResponse from(Trainee trainee, List<EmploymentHistory> employment) {
+        // A record without an end date is still open, so it counts as the latest.
+        LocalDate endDate = Collections.max(employment.stream().map(EmploymentHistory::getEndDate).toList(),
+                Comparator.nullsLast(Comparator.naturalOrder()));
         return new OrganisationTraineeResponse(
                 trainee.getId(),
                 trainee.getDisplayName(),
                 trainee.getProfilePath(),
                 trainee.getThumbnailUrl(),
                 employment.getLast().getRole(),
-                employment.getFirst().getStartDate().getYear());
+                employment.getFirst().getStartDate().getYear(),
+                endDate == null ? null : endDate.getYear());
     }
 }

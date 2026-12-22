@@ -8,13 +8,13 @@ import { ProfileSection } from '../../../components/profile/ProfileSection';
 interface PeopleSectionProps {
   title: string;
   emptyText: string;
-  // Only trainees have a start year, which gets a column of its own.
-  people: (OrganisationVolunteer & { startYear?: number })[];
-  showStartYear?: boolean;
+  // Only trainees have a period, which gets a column of its own.
+  people: (OrganisationVolunteer & { startYear?: number; endYear?: number | null })[];
+  showPeriod?: boolean;
 }
 
 // A list of people in a table, where a row opens the person's profile.
-const PeopleSection = ({ title, emptyText, people, showStartYear = false }: PeopleSectionProps) => (
+const PeopleSection = ({ title, emptyText, people, showPeriod = false }: PeopleSectionProps) => (
   <ProfileSection title={title}>
     {people.length === 0 ? (
       <Typography sx={{ color: 'text.secondary', paddingX: 2, paddingY: 3, bgcolor: 'background.paper' }}>
@@ -27,7 +27,7 @@ const PeopleSection = ({ title, emptyText, people, showStartYear = false }: Peop
             <TableRow>
               <TableCell width="50%">Name</TableCell>
               <TableCell width="50%">Job title</TableCell>
-              {showStartYear && <TableCell sx={{ whiteSpace: 'nowrap' }}>Start year</TableCell>}
+              {showPeriod && <TableCell>Period</TableCell>}
             </TableRow>
           </TableHead>
           <TableBody>
@@ -40,7 +40,11 @@ const PeopleSection = ({ title, emptyText, people, showStartYear = false }: Peop
                   </Stack>
                 </TableCell>
                 <TableCell sx={{ overflowWrap: 'anywhere' }}>{person.jobTitle ?? '—'}</TableCell>
-                {showStartYear && <TableCell>{person.startYear}</TableCell>}
+                {showPeriod && (
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                    {person.startYear} – {person.endYear ?? 'Present'}
+                  </TableCell>
+                )}
               </LinkTableRow>
             ))}
           </TableBody>
@@ -58,7 +62,7 @@ interface OrganisationPeopleProps {
 /** The trainees who work or worked at the organisation and its volunteers, next to the contacts. */
 export const OrganisationPeople = ({ trainees, volunteers }: OrganisationPeopleProps) => (
   <Stack spacing={4} useFlexGap sx={{ flex: '1 1 24rem', minWidth: 0 }}>
-    <PeopleSection title="Trainees" emptyText="No trainees have worked here" people={trainees} showStartYear />
+    <PeopleSection title="Alumni" emptyText="No alumni have worked here" people={trainees} showPeriod />
     <PeopleSection title="Volunteers" emptyText="No volunteers work here" people={volunteers} />
   </Stack>
 );
