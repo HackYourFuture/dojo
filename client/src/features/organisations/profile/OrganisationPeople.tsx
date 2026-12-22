@@ -57,8 +57,8 @@ interface OrganisationPeopleProps {
 
 /** The trainees who work or worked at the organisation and its volunteers, next to the contacts. */
 export const OrganisationPeople = ({ trainees, volunteers }: OrganisationPeopleProps) => (
-  <Stack spacing={4} useFlexGap sx={{ flex: '1 1 24rem', maxWidth: '70ch', minWidth: 0 }}>
-    <PeopleSection title="Trainees" emptyText="No trainees yet" people={trainees} showStartYear />
-    <PeopleSection title="Volunteers" emptyText="No volunteers yet" people={volunteers} />
+  <Stack spacing={4} useFlexGap sx={{ flex: '1 1 24rem', minWidth: 0 }}>
+    <PeopleSection title="Trainees" emptyText="No trainees have worked here" people={trainees} showStartYear />
+    <PeopleSection title="Volunteers" emptyText="No volunteers work here" people={volunteers} />
   </Stack>
 );
