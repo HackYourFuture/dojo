@@ -13,7 +13,7 @@ import { SuccessMessageSnackbar } from '../../components/SuccessMessageSnackbar'
 import { exportContactPersons, exportOrganisations } from './api/api';
 import { useDebounce } from '../../hooks/useDebounce';
 import { usePageTitle } from '../../hooks/usePageTitle';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 
 // Leaflet and MapLibre are big, so they load only when the map is opened.
 const OrganisationMap = lazy(() => import('./map/OrganisationMap'));
@@ -22,6 +22,7 @@ const OrganisationMap = lazy(() => import('./map/OrganisationMap'));
 const OrganisationsOverviewPage = () => {
   usePageTitle('Organisations');
 
+  const navigate = useNavigate();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [searchParams] = useSearchParams();
   const filters: OrganisationFilters = {
@@ -65,7 +66,11 @@ const OrganisationsOverviewPage = () => {
       </Box>
 
       <SuccessMessageSnackbar />
-      <AddOrganisationDialog isOpen={isAddDialogOpen} handleClose={() => setIsAddDialogOpen(false)} />
+      <AddOrganisationDialog
+        isOpen={isAddDialogOpen}
+        handleClose={() => setIsAddDialogOpen(false)}
+        onCreated={(organisation) => navigate(organisation.profilePath)}
+      />
     </Container>
   );
 };

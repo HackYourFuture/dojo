@@ -3,6 +3,7 @@ import { NewVolunteer, Volunteer, VolunteerChanges, VolunteerSummary } from '../
 
 import { VolunteerStatus } from '../VolunteerStatus';
 import { blankFieldsToNull } from '../../../data/text';
+import { mapOrganisationReferenceToDomain } from '../../organisations/api/mapper';
 
 // The fields the list item and the profile share.
 const mapVolunteerFieldsToDomain = (volunteer: Omit<VolunteerSummaryResponse, 'activeMentorshipCount'>) => {
@@ -12,6 +13,7 @@ const mapVolunteerFieldsToDomain = (volunteer: Omit<VolunteerSummaryResponse, 'a
     profilePath: volunteer.profilePath,
     thumbnailUrl: volunteer.thumbnailUrl,
     status: volunteer.status,
+    organisation: volunteer.organisation ? mapOrganisationReferenceToDomain(volunteer.organisation) : null,
     companyName: volunteer.companyName,
     jobRole: volunteer.jobRole,
     email: volunteer.email,
@@ -43,7 +45,14 @@ export const mapVolunteerToDomain = (volunteer: VolunteerResponse): Volunteer =>
 };
 
 export const mapDomainToUpdateVolunteerRequest = (changes: VolunteerChanges): UpdateVolunteerRequest => {
-  return blankFieldsToNull<UpdateVolunteerRequest>(changes);
+  // The API takes the id of the organisation, and ignores an organisation field.
+  const { organisation, ...fields } = changes;
+  const request: UpdateVolunteerRequest = { ...fields };
+  if (organisation !== undefined) {
+    request.organisationId = organisation?.id ?? null;
+  }
+
+  return blankFieldsToNull(request);
 };
 
 export const mapDomainToCreateVolunteerRequest = (newVolunteer: NewVolunteer): CreateVolunteerRequest => {

@@ -20,8 +20,11 @@ import { useProfileTab } from '../../../hooks/useProfileTab';
 import { useState } from 'react';
 import { useUpdateVolunteer } from '../data/mutations';
 
-// Lists are compared by their items, which are in the order the server keeps them in.
+// Lists are compared by their items, which are in the order the server keeps them in, and the organisation by id.
 const comparableValue = (volunteer: Volunteer, field: EditableVolunteerField) => {
+  if (field === 'organisation') {
+    return volunteer.organisation?.id ?? null;
+  }
   const value = volunteer[field];
   return Array.isArray(value) ? value.join() : value;
 };

@@ -1,5 +1,6 @@
 import { EditableVolunteerField } from '../Volunteer';
 import { Gender } from '../../../data/types/Person';
+import { OrganisationReferenceResponse } from '../../organisations/api/types';
 import { VolunteerAssignmentType } from '../VolunteerAssignmentType';
 import { VolunteerExpertise } from '../VolunteerExpertise';
 import { VolunteerStatus } from '../VolunteerStatus';
@@ -11,6 +12,7 @@ export interface VolunteerSummaryResponse {
   profilePath: string;
   thumbnailUrl: string | null;
   status: VolunteerStatus;
+  organisation: OrganisationReferenceResponse | null;
   companyName: string | null;
   jobRole: string | null;
   email: string;
@@ -35,10 +37,10 @@ export interface VolunteerResponse extends Omit<VolunteerSummaryResponse, 'activ
   notes: string | null;
 }
 
-// A merge patch: every field that is sent is stored, and null clears it.
+// A merge patch: every field that is sent is stored, and null clears it. The organisation is sent as its id.
 export type UpdateVolunteerRequest = {
-  [Field in EditableVolunteerField]?: VolunteerResponse[Field] | null;
-};
+  [Field in Exclude<EditableVolunteerField, 'organisation'>]?: VolunteerResponse[Field] | null;
+} & { organisationId?: string | null };
 
 export type CreateVolunteerRequest = Pick<
   VolunteerResponse,
