@@ -2,4 +2,5 @@
 alter table volunteers
     drop column company_name;
 alter table employment_history
-    drop column company_name;
+    drop column company_name,
+    alter column organisation_id set not null;

@@ -386,13 +386,6 @@ public class TraineeListTest {
     }
 
     @Test
-    void theEmploymentExportHasNoCompanyForAJobWithoutAnOrganisation() {
-        employmentHistoryRepository.save(job(earlier, "Acme", LocalDate.of(2025, 1, 1)).organisation(null).build());
-
-        assertThat(csv(exportEmploymentHistory(SEEDED_COHORTS)).split("\r\n")[1]).contains(",Job,,Developer,");
-    }
-
-    @Test
     void theEmploymentExportHoldsTheJobsOfEveryTraineeTheFiltersMatchInTheOrderOfTheList() {
         employmentHistoryRepository.save(job(earlier, "Acme", LocalDate.of(2025, 1, 1)).build());
         employmentHistoryRepository.save(job(later, "Initech", LocalDate.of(2025, 2, 1)).build());

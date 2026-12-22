@@ -4,7 +4,7 @@ export interface EmploymentHistory {
   readonly id: string;
   type: EmploymentType;
   // The employer.
-  organisation: OrganisationReference | null;
+  organisation: OrganisationReference;
   role: string;
   startDate: Date;
   endDate: Date | null;

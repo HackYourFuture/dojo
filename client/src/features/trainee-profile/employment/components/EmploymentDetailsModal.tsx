@@ -161,7 +161,7 @@ export const EmploymentDetailsModal = ({
                 value={employmentFields.organisation}
                 error={requiredFieldError.organisation ? 'Company name is required' : undefined}
                 onChange={(organisation) =>
-                  setEmploymentFields((prevEmployment) => ({ ...prevEmployment, organisation }))
+                  setEmploymentFields((prevEmployment) => ({ ...prevEmployment, organisation }) as EmploymentHistory)
                 }
               />
             </FormControl>

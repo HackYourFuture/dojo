@@ -47,7 +47,7 @@ public class EmploymentHistory {
     @Enumerated(EnumType.STRING)
     private EmploymentType type;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "organisation_id")
     private Organisation organisation;
 

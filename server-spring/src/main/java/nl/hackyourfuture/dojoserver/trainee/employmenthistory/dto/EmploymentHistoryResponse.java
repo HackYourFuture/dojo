@@ -25,9 +25,8 @@ public record EmploymentHistoryResponse(
         EmploymentType type,
 
         @Schema(
-                description = "The organisation that employs the trainee. Null when none is linked.",
-                requiredMode = Schema.RequiredMode.REQUIRED,
-                nullable = true
+                description = "The organisation that employs the trainee",
+                requiredMode = Schema.RequiredMode.REQUIRED
         )
         OrganisationReferenceResponse organisation,
 

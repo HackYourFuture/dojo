@@ -25,7 +25,7 @@ const EmploymentHistoryListItem = ({ employment, onEdit, onDelete }: EmploymentH
   return (
     <ListItem alignItems="flex-start" disablePadding>
       <Box sx={{ paddingLeft: 2, paddingTop: 2 }}>
-        <OrganisationLogo src={organisation?.thumbnailUrl ?? null} name={organisation?.name ?? ''} size={40} />
+        <OrganisationLogo src={organisation.thumbnailUrl} name={organisation.name} size={40} />
       </Box>
       <Box sx={{ flex: 1, minWidth: 0, paddingLeft: 2, paddingY: 1 }}>
         <Box
@@ -39,13 +39,9 @@ const EmploymentHistoryListItem = ({ employment, onEdit, onDelete }: EmploymentH
           }}
         >
           <Typography sx={{ fontWeight: 'bold' }}>
-            {organisation ? (
-              <Link component={RouterLink} to={organisation.profilePath} color="textPrimary" underline="hover">
-                {organisation.name}
-              </Link>
-            ) : (
-              '—'
-            )}
+            <Link component={RouterLink} to={organisation.profilePath} color="textPrimary" underline="hover">
+              {organisation.name}
+            </Link>
           </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             {role}

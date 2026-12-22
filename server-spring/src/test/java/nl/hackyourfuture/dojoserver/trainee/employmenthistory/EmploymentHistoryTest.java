@@ -76,11 +76,7 @@ class EmploymentHistoryTest {
                 .learningStatus(LearningStatus.GRADUATED)
                 .jobPath(JobPath.TECH_JOB)
                 .build());
-        acme = organisationRepository.save(Organisation.builder()
-                .id(RandomUtils.generateRandomId())
-                .name("Acme")
-                .status(OrganisationStatus.ACTIVE)
-                .build());
+        acme = organisationRepository.save(organisation("Acme"));
         User user = userRepository.save(User.builder()
                 .id(RandomUtils.generateRandomId())
                 .email(RandomUtils.generateRandomId() + "@example.org")
@@ -103,7 +99,7 @@ class EmploymentHistoryTest {
 
     @Test
     void aMissingOrUnknownOrganisationIsRejected() {
-        EmploymentHistory job = employmentHistoryRepository.save(jobWithoutAnOrganisation());
+        EmploymentHistory job = employmentHistoryRepository.save(jobAt(acme));
         String unknown = RandomUtils.generateRandomId();
 
         for (String organisationId : new String[]{"null", "\" \"", "\"" + unknown + "\""}) {
@@ -115,15 +111,13 @@ class EmploymentHistoryTest {
     }
 
     @Test
-    void aJobWithoutAnOrganisationCanGetOne() {
-        EmploymentHistory job = employmentHistoryRepository.save(jobWithoutAnOrganisation());
+    void updateChangesTheOrganisation() {
+        EmploymentHistory job = employmentHistoryRepository.save(jobAt(acme));
+        Organisation initech = organisationRepository.save(organisation("Initech"));
 
-        MvcTestResult before = mvc.get().uri(EMPLOYMENT_HISTORY, trainee.getId()).exchange();
-        assertThat(before).bodyJson().extractingPath("$[0].organisation").isNull();
-
-        MvcTestResult updated = put(job.getId(), body("\"" + acme.getId() + "\""));
+        MvcTestResult updated = put(job.getId(), body("\"" + initech.getId() + "\""));
         assertThat(updated).hasStatusOk();
-        assertThat(updated).bodyJson().extractingPath("$.organisation.id").isEqualTo(acme.getId());
+        assertThat(updated).bodyJson().extractingPath("$.organisation.id").isEqualTo(initech.getId());
     }
 
     private MvcTestResult post(String body) {
@@ -144,11 +138,20 @@ class EmploymentHistoryTest {
                 """.formatted(organisationId);
     }
 
-    private EmploymentHistory jobWithoutAnOrganisation() {
+    private static Organisation organisation(String name) {
+        return Organisation.builder()
+                .id(RandomUtils.generateRandomId())
+                .name(name)
+                .status(OrganisationStatus.ACTIVE)
+                .build();
+    }
+
+    private EmploymentHistory jobAt(Organisation organisation) {
         return EmploymentHistory.builder()
                 .id(RandomUtils.generateRandomId())
                 .traineeId(trainee.getId())
                 .type(EmploymentType.JOB)
+                .organisation(organisation)
                 .role("Developer")
                 .startDate(LocalDate.of(2025, 1, 1))
                 .feeCollected(false)
