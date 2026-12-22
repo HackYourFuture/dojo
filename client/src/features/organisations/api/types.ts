@@ -21,9 +21,19 @@ export interface OrganisationSummaryResponse {
   responsibles: ResponsibleResponse[];
 }
 
+// A trainee or volunteer of the organisation.
+interface PersonReferenceResponse {
+  id: string;
+  name: string;
+  profilePath: string;
+  thumbnailUrl: string | null;
+}
+
 export interface OrganisationResponse extends OrganisationSummaryResponse {
   pictureUrl: string | null;
   notes: string | null;
+  trainees: (PersonReferenceResponse & { jobTitle: string; startYear: number })[];
+  volunteers: (PersonReferenceResponse & { jobTitle: string | null })[];
 }
 
 // An organisation, as the API embeds it in another record.

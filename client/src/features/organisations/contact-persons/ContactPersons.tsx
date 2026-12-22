@@ -83,7 +83,7 @@ export const ContactPersons = ({ organisationId }: ContactPersonsProps) => {
 
   return (
     // As wide as the employment history on the trainee profile, so the list does not stretch across a wide screen.
-    <Box sx={{ maxWidth: '70ch' }}>
+    <Box sx={{ flex: '2 1 28rem', maxWidth: '70ch', minWidth: 0 }}>
       <ConfirmationDialog
         confirmButtonText="Delete"
         isOpen={isConfirmationDialogOpen}

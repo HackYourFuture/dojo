@@ -3,6 +3,7 @@ package nl.hackyourfuture.dojoserver.volunteer;
 import nl.hackyourfuture.dojoserver.partner.organisation.Organisation;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -30,4 +31,6 @@ public interface VolunteerRepository extends JpaRepository<Volunteer, String>, J
     boolean existsByEmailIgnoreCase(String email);
 
     boolean existsByOrganisation(Organisation organisation);
+
+    List<Volunteer> findByOrganisation(Organisation organisation, Sort sort);
 }

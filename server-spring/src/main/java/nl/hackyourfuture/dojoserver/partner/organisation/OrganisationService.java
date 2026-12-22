@@ -18,6 +18,8 @@ import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationPicture
 import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationRequest;
 import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationResponse;
 import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationSummaryResponse;
+import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationTraineeResponse;
+import nl.hackyourfuture.dojoserver.partner.organisation.dto.OrganisationVolunteerResponse;
 import nl.hackyourfuture.dojoserver.picture.PictureService;
 import nl.hackyourfuture.dojoserver.search.SearchService;
 import nl.hackyourfuture.dojoserver.shared.JsonMergePatch;
@@ -26,7 +28,9 @@ import nl.hackyourfuture.dojoserver.shared.exception.DojoBadRequestException;
 import nl.hackyourfuture.dojoserver.shared.exception.DojoConflictException;
 import nl.hackyourfuture.dojoserver.shared.exception.DojoNotFoundException;
 import nl.hackyourfuture.dojoserver.slack.SlackNotificationSender;
+import nl.hackyourfuture.dojoserver.trainee.employmenthistory.EmploymentHistory;
 import nl.hackyourfuture.dojoserver.trainee.employmenthistory.EmploymentHistoryRepository;
+import nl.hackyourfuture.dojoserver.trainee.profile.TraineeRepository;
 import nl.hackyourfuture.dojoserver.volunteer.VolunteerRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -40,8 +44,11 @@ import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.text.Collator;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -54,6 +61,7 @@ public class OrganisationService {
     private final UserRepository userRepository;
     private final VolunteerRepository volunteerRepository;
     private final EmploymentHistoryRepository employmentHistoryRepository;
+    private final TraineeRepository traineeRepository;
     private final ContactPersonService contactPersonService;
     private final JsonMergePatch jsonMergePatch;
     private final Validator validator;
@@ -87,7 +95,7 @@ public class OrganisationService {
     @Transactional(readOnly = true)
     public OrganisationResponse getOrganisation(String id) {
         var organisation = findOrganisation(id);
-        return OrganisationResponse.from(organisation, usersMap());
+        return toResponse(organisation);
     }
 
     @Transactional
@@ -107,7 +115,7 @@ public class OrganisationService {
 
         Organisation created = organisationRepository.save(newOrganisation);
         slackNotificationSender.organisationCreated(currentUser.name(), created);
-        return OrganisationResponse.from(created, usersMap());
+        return toResponse(created);
     }
 
     // Partial update: the sent fields overlay the stored organisation, and the merged whole is validated.
@@ -136,7 +144,7 @@ public class OrganisationService {
         organisation.setPartnershipTypes(merged.partnershipTypes());
         organisation.setResponsibleIds(merged.responsibleIds());
 
-        return OrganisationResponse.from(organisation, usersMap());
+        return toResponse(organisation);
     }
 
     @Transactional
@@ -178,6 +186,35 @@ public class OrganisationService {
 
     private Organisation findOrganisation(String id) {
         return organisationRepository.findById(id).orElseThrow(() -> new DojoNotFoundException("Organisation", id));
+    }
+
+    private OrganisationResponse toResponse(Organisation organisation) {
+        return OrganisationResponse.from(organisation, usersMap(), findTrainees(organisation),
+                findVolunteers(organisation));
+    }
+
+    // Each trainee once, the latest start year first.
+    private List<OrganisationTraineeResponse> findTrainees(Organisation organisation) {
+        Map<String, List<EmploymentHistory>> employment = employmentHistoryRepository
+                .findByOrganisationOrderByStartDateAscCreatedAtAsc(organisation)
+                .stream()
+                .collect(Collectors.groupingBy(EmploymentHistory::getTraineeId));
+        return traineeRepository.findAllById(employment.keySet())
+                .stream()
+                .map(trainee -> OrganisationTraineeResponse.from(trainee, employment.get(trainee.getId())))
+                .sorted(Comparator.comparingInt(OrganisationTraineeResponse::startYear)
+                        .reversed()
+                        .thenComparing(OrganisationTraineeResponse::name, Collator.getInstance(Locale.ROOT)))
+                .toList();
+    }
+
+    private List<OrganisationVolunteerResponse> findVolunteers(Organisation organisation) {
+        Sort byName = Sort.by(Sort.Order.by("firstName").ignoreCase(), Sort.Order.by("lastName").ignoreCase(),
+                Sort.Order.by("id"));
+        return volunteerRepository.findByOrganisation(organisation, byName)
+                .stream()
+                .map(OrganisationVolunteerResponse::from)
+                .toList();
     }
 
     private Map<String, User> usersMap() {
