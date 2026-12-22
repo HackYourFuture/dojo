@@ -47,7 +47,6 @@ public class EmploymentHistory {
     @Enumerated(EnumType.STRING)
     private EmploymentType type;
 
-    // Every new job has one, but some old jobs do not.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "organisation_id")
     private Organisation organisation;

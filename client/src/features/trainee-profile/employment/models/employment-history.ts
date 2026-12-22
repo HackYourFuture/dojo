@@ -3,7 +3,7 @@ import { OrganisationReference } from '../../../organisations/Organisation';
 export interface EmploymentHistory {
   readonly id: string;
   type: EmploymentType;
-  // The employer. Some old jobs have none.
+  // The employer.
   organisation: OrganisationReference | null;
   role: string;
   startDate: Date;

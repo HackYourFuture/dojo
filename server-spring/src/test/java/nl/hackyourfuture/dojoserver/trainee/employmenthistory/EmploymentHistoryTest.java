@@ -115,7 +115,7 @@ class EmploymentHistoryTest {
     }
 
     @Test
-    void anOldJobWithoutAnOrganisationCanGetOne() {
+    void aJobWithoutAnOrganisationCanGetOne() {
         EmploymentHistory job = employmentHistoryRepository.save(jobWithoutAnOrganisation());
 
         MvcTestResult before = mvc.get().uri(EMPLOYMENT_HISTORY, trainee.getId()).exchange();
