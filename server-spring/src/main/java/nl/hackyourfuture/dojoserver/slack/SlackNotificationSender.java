@@ -28,6 +28,7 @@ public class SlackNotificationSender {
 
     private final SlackClient slackClient;
     private final DojoProperties dojoProperties;
+    private final SlackProperties slackProperties;
 
     public void traineeCreated(String reporter, Trainee trainee) {
         var message = """
@@ -296,14 +297,23 @@ public class SlackNotificationSender {
         return String.format("[%s](%s)", cell(name), absoluteUrl);
     }
 
-    // One table row per changed field.
-    private static String changeRows(List<FieldChange> changes) {
+    // One table row per changed field. The sensitive ones share a row without their names or values.
+    private String changeRows(List<FieldChange> changes) {
         var rows = new StringBuilder();
-        changes.forEach(change -> rows.append("| %s | %s | %s |\n".formatted(
-                StringUtils.humanize(change.field()),
-                value(change.from()),
-                value(change.to())
-        )));
+        boolean hasSensitiveChange = false;
+        for (FieldChange change : changes) {
+            if (slackProperties.sensitiveFields().contains(change.field())) {
+                hasSensitiveChange = true;
+            } else {
+                rows.append("| %s | %s | %s |\n".formatted(
+                        StringUtils.humanize(change.field()),
+                        value(change.from()),
+                        value(change.to())));
+            }
+        }
+        if (hasSensitiveChange) {
+            rows.append("| Other fields | (in Dojo) | (in Dojo) |\n");
+        }
         return rows.toString();
     }
 

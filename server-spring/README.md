@@ -107,6 +107,7 @@ every push to `main`.
 | `SPRING_PROFILES_ACTIVE`    | `dev`, `test` or `prod`. The Docker image sets `prod`.                                                                           | No          |
 | `SERVER_PORT`               | Port the server listens on. Defaults to `7777`.                                                                                  | No          |
 | `API_DOCS_ENABLED`          | Enable Scalar API docs endpoint `/api/docs`                                                                                      | No          |
+| `SLACK_SENSITIVE_FIELDS`    | Comma-separated profile fields to keep out of Slack. Replaces the whole default list in `application.yaml`.                      | No          |
 | `GITHUB_API_TOKEN`          | GitHub token for the contribution graph on a trainee's profile. It needs no scopes. Empty turns the graph off.                   | No          |
 
 The `prod` profile deliberately has no defaults for the `DB_*` variables, the Google credentials or
